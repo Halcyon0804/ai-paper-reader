@@ -1,0 +1,23 @@
+{
+  "name": "Universal AI maximizes Variational Empowerment - 中文跨语言页码检索评测",
+  "source_pdf": "2502.15820v2.pdf",
+  "k_values": [1, 3, 5],
+  "cases": [
+    {"query": "摘要提出了什么理论框架？", "expected_pages": [1]},
+    {"query": "摘要如何把 AIXI、变分赋权和主动推理联系起来？", "expected_pages": [1]},
+    {"query": "作者明确列出的两项新理论贡献是什么？", "expected_pages": [2]},
+    {"query": "为什么高级智能体的探索或权力寻求可能与人类利益冲突？", "expected_pages": [2, 7]},
+    {"query": "为什么 AIXI 在计算上不可行？", "expected_pages": [3]},
+    {"query": "Self-AIXI 如何避免穷举未来动作序列并近似 AIXI？", "expected_pages": [3]},
+    {"query": "论文如何用互信息形式化定义赋权？", "expected_pages": [4]},
+    {"query": "为什么要把变分赋权作为内在探索机制？", "expected_pages": [4]},
+    {"query": "论文使用什么自由能泛函把贝叶斯强化学习与主动推理联系起来？", "expected_pages": [5]},
+    {"query": "自由能最小化中的正则项如何与赋权相关？", "expected_pages": [5]},
+    {"query": "使用赋权进行探索时 Self-AIXI 保留了什么渐近性能保证？", "expected_pages": [6]},
+    {"query": "论文如何把 Self-AIXI 与最大的 Legg-Hutter 智能联系起来？", "expected_pages": [6]},
+    {"query": "权力寻求如何由保持选项开放的内在动机产生，而不只是来自外部奖励？", "expected_pages": [7]},
+    {"query": "论文在哪里汇总历史、环境假设和策略等符号？", "expected_pages": [8]},
+    {"query": "在什么条件下 KL 正则化更新会恢复传统的 Self-AIXI 贪心更新？", "expected_pages": [9]},
+    {"query": "为什么修改后的动作选择规则被描述为类似信赖域的更新？", "expected_pages": [9]}
+  ]
+}

@@ -1,0 +1,542 @@
+{
+  "document_id": "e0a9de11-2865-4422-b11d-718f850a910c",
+  "total": 16,
+  "max_k": 5,
+  "query_instruction": "给定一个关于学术论文的问题，检索论文中能够回答该问题的相关段落",
+  "mean_reciprocal_rank": 0.7104166666666666,
+  "metrics": [
+    {
+      "k": 1,
+      "hits": 8,
+      "hit_rate": 0.5,
+      "macro_recall": 0.46875
+    },
+    {
+      "k": 3,
+      "hits": 15,
+      "hit_rate": 0.9375,
+      "macro_recall": 0.90625
+    },
+    {
+      "k": 5,
+      "hits": 16,
+      "hit_rate": 1.0,
+      "macro_recall": 1.0
+    }
+  ],
+  "cases": [
+    {
+      "query": "摘要提出了什么理论框架？",
+      "expected_pages": [
+        1
+      ],
+      "retrieved_pages": [
+        2,
+        8,
+        1,
+        7,
+        7
+      ],
+      "first_relevant_rank": 3,
+      "reciprocal_rank": 0.3333333333333333,
+      "metrics": [
+        {
+          "k": 1,
+          "hit": false,
+          "recall": 0.0
+        },
+        {
+          "k": 3,
+          "hit": true,
+          "recall": 1.0
+        },
+        {
+          "k": 5,
+          "hit": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "query": "摘要如何把 AIXI、变分赋权和主动推理联系起来？",
+      "expected_pages": [
+        1
+      ],
+      "retrieved_pages": [
+        2,
+        1,
+        4,
+        6,
+        6
+      ],
+      "first_relevant_rank": 2,
+      "reciprocal_rank": 0.5,
+      "metrics": [
+        {
+          "k": 1,
+          "hit": false,
+          "recall": 0.0
+        },
+        {
+          "k": 3,
+          "hit": true,
+          "recall": 1.0
+        },
+        {
+          "k": 5,
+          "hit": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "query": "作者明确列出的两项新理论贡献是什么？",
+      "expected_pages": [
+        2
+      ],
+      "retrieved_pages": [
+        2,
+        8,
+        6,
+        7,
+        1
+      ],
+      "first_relevant_rank": 1,
+      "reciprocal_rank": 1.0,
+      "metrics": [
+        {
+          "k": 1,
+          "hit": true,
+          "recall": 1.0
+        },
+        {
+          "k": 3,
+          "hit": true,
+          "recall": 1.0
+        },
+        {
+          "k": 5,
+          "hit": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "query": "为什么高级智能体的探索或权力寻求可能与人类利益冲突？",
+      "expected_pages": [
+        2,
+        7
+      ],
+      "retrieved_pages": [
+        7,
+        1,
+        7,
+        2,
+        1
+      ],
+      "first_relevant_rank": 1,
+      "reciprocal_rank": 1.0,
+      "metrics": [
+        {
+          "k": 1,
+          "hit": true,
+          "recall": 0.5
+        },
+        {
+          "k": 3,
+          "hit": true,
+          "recall": 0.5
+        },
+        {
+          "k": 5,
+          "hit": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "query": "为什么 AIXI 在计算上不可行？",
+      "expected_pages": [
+        3
+      ],
+      "retrieved_pages": [
+        1,
+        3,
+        3,
+        1,
+        1
+      ],
+      "first_relevant_rank": 2,
+      "reciprocal_rank": 0.5,
+      "metrics": [
+        {
+          "k": 1,
+          "hit": false,
+          "recall": 0.0
+        },
+        {
+          "k": 3,
+          "hit": true,
+          "recall": 1.0
+        },
+        {
+          "k": 5,
+          "hit": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "query": "Self-AIXI 如何避免穷举未来动作序列并近似 AIXI？",
+      "expected_pages": [
+        3
+      ],
+      "retrieved_pages": [
+        3,
+        4,
+        1,
+        3,
+        3
+      ],
+      "first_relevant_rank": 1,
+      "reciprocal_rank": 1.0,
+      "metrics": [
+        {
+          "k": 1,
+          "hit": true,
+          "recall": 1.0
+        },
+        {
+          "k": 3,
+          "hit": true,
+          "recall": 1.0
+        },
+        {
+          "k": 5,
+          "hit": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "query": "论文如何用互信息形式化定义赋权？",
+      "expected_pages": [
+        4
+      ],
+      "retrieved_pages": [
+        4,
+        1,
+        5,
+        2,
+        7
+      ],
+      "first_relevant_rank": 1,
+      "reciprocal_rank": 1.0,
+      "metrics": [
+        {
+          "k": 1,
+          "hit": true,
+          "recall": 1.0
+        },
+        {
+          "k": 3,
+          "hit": true,
+          "recall": 1.0
+        },
+        {
+          "k": 5,
+          "hit": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "query": "为什么要把变分赋权作为内在探索机制？",
+      "expected_pages": [
+        4
+      ],
+      "retrieved_pages": [
+        6,
+        2,
+        4,
+        6,
+        1
+      ],
+      "first_relevant_rank": 3,
+      "reciprocal_rank": 0.3333333333333333,
+      "metrics": [
+        {
+          "k": 1,
+          "hit": false,
+          "recall": 0.0
+        },
+        {
+          "k": 3,
+          "hit": true,
+          "recall": 1.0
+        },
+        {
+          "k": 5,
+          "hit": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "query": "论文使用什么自由能泛函把贝叶斯强化学习与主动推理联系起来？",
+      "expected_pages": [
+        5
+      ],
+      "retrieved_pages": [
+        5,
+        6,
+        2,
+        7,
+        4
+      ],
+      "first_relevant_rank": 1,
+      "reciprocal_rank": 1.0,
+      "metrics": [
+        {
+          "k": 1,
+          "hit": true,
+          "recall": 1.0
+        },
+        {
+          "k": 3,
+          "hit": true,
+          "recall": 1.0
+        },
+        {
+          "k": 5,
+          "hit": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "query": "自由能最小化中的正则项如何与赋权相关？",
+      "expected_pages": [
+        5
+      ],
+      "retrieved_pages": [
+        5,
+        5,
+        5,
+        6,
+        2
+      ],
+      "first_relevant_rank": 1,
+      "reciprocal_rank": 1.0,
+      "metrics": [
+        {
+          "k": 1,
+          "hit": true,
+          "recall": 1.0
+        },
+        {
+          "k": 3,
+          "hit": true,
+          "recall": 1.0
+        },
+        {
+          "k": 5,
+          "hit": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "query": "使用赋权进行探索时 Self-AIXI 保留了什么渐近性能保证？",
+      "expected_pages": [
+        6
+      ],
+      "retrieved_pages": [
+        4,
+        6,
+        6,
+        6,
+        2
+      ],
+      "first_relevant_rank": 2,
+      "reciprocal_rank": 0.5,
+      "metrics": [
+        {
+          "k": 1,
+          "hit": false,
+          "recall": 0.0
+        },
+        {
+          "k": 3,
+          "hit": true,
+          "recall": 1.0
+        },
+        {
+          "k": 5,
+          "hit": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "query": "论文如何把 Self-AIXI 与最大的 Legg-Hutter 智能联系起来？",
+      "expected_pages": [
+        6
+      ],
+      "retrieved_pages": [
+        3,
+        3,
+        3,
+        5,
+        6
+      ],
+      "first_relevant_rank": 5,
+      "reciprocal_rank": 0.2,
+      "metrics": [
+        {
+          "k": 1,
+          "hit": false,
+          "recall": 0.0
+        },
+        {
+          "k": 3,
+          "hit": false,
+          "recall": 0.0
+        },
+        {
+          "k": 5,
+          "hit": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "query": "权力寻求如何由保持选项开放的内在动机产生，而不只是来自外部奖励？",
+      "expected_pages": [
+        7
+      ],
+      "retrieved_pages": [
+        2,
+        7,
+        1,
+        1,
+        7
+      ],
+      "first_relevant_rank": 2,
+      "reciprocal_rank": 0.5,
+      "metrics": [
+        {
+          "k": 1,
+          "hit": false,
+          "recall": 0.0
+        },
+        {
+          "k": 3,
+          "hit": true,
+          "recall": 1.0
+        },
+        {
+          "k": 5,
+          "hit": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "query": "论文在哪里汇总历史、环境假设和策略等符号？",
+      "expected_pages": [
+        8
+      ],
+      "retrieved_pages": [
+        7,
+        8,
+        6,
+        2,
+        2
+      ],
+      "first_relevant_rank": 2,
+      "reciprocal_rank": 0.5,
+      "metrics": [
+        {
+          "k": 1,
+          "hit": false,
+          "recall": 0.0
+        },
+        {
+          "k": 3,
+          "hit": true,
+          "recall": 1.0
+        },
+        {
+          "k": 5,
+          "hit": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "query": "在什么条件下 KL 正则化更新会恢复传统的 Self-AIXI 贪心更新？",
+      "expected_pages": [
+        9
+      ],
+      "retrieved_pages": [
+        9,
+        8,
+        8,
+        3,
+        6
+      ],
+      "first_relevant_rank": 1,
+      "reciprocal_rank": 1.0,
+      "metrics": [
+        {
+          "k": 1,
+          "hit": true,
+          "recall": 1.0
+        },
+        {
+          "k": 3,
+          "hit": true,
+          "recall": 1.0
+        },
+        {
+          "k": 5,
+          "hit": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "query": "为什么修改后的动作选择规则被描述为类似信赖域的更新？",
+      "expected_pages": [
+        9
+      ],
+      "retrieved_pages": [
+        9,
+        9,
+        8,
+        9,
+        9
+      ],
+      "first_relevant_rank": 1,
+      "reciprocal_rank": 1.0,
+      "metrics": [
+        {
+          "k": 1,
+          "hit": true,
+          "recall": 1.0
+        },
+        {
+          "k": 3,
+          "hit": true,
+          "recall": 1.0
+        },
+        {
+          "k": 5,
+          "hit": true,
+          "recall": 1.0
+        }
+      ]
+    }
+  ]
+}

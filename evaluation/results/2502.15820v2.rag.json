@@ -1,0 +1,618 @@
+{
+  "document_id": "e0a9de11-2865-4422-b11d-718f850a910c",
+  "dataset": "Universal AI maximizes Variational Empowerment - RAG answer benchmark",
+  "top_k": 5,
+  "min_score": 0.0,
+  "summary": {
+    "total": 9,
+    "passed": 9,
+    "pass_rate": 1.0,
+    "refusal_accuracy": 1.0,
+    "answerable_total": 6,
+    "grounded_answers": 6,
+    "grounded_answer_rate": 1.0,
+    "concept_passes": 6,
+    "concept_pass_rate": 1.0,
+    "unanswerable_total": 3,
+    "correct_refusals": 3,
+    "correct_refusal_rate": 1.0
+  },
+  "cases": [
+    {
+      "id": "answer-aixi-infeasible",
+      "category": "single-page-answer",
+      "query": "为什么 AIXI 在计算上不可行？",
+      "expected": {
+        "refused": false,
+        "pages": [
+          3
+        ],
+        "required_concepts": [
+          [
+            "计算上不可行",
+            "计算不可行",
+            "computationally infeasible"
+          ],
+          [
+            "无限多个模型",
+            "无穷多个模型",
+            "infinitely many models"
+          ],
+          [
+            "动作序列",
+            "action sequences"
+          ]
+        ]
+      },
+      "response": {
+        "document_id": "e0a9de11-2865-4422-b11d-718f850a910c",
+        "query": "为什么 AIXI 在计算上不可行？",
+        "answer": "AIXI 在计算上不可行的原因在于其核心机制需要不可完成的计算量：一方面，它依赖穷举式规划（exhaustive planning）和 Solomonoff 归纳法，这两者在计算上都是难解的（intractable）；另一方面，它需要对无穷多个模型求和，并搜索所有可能的动作序列。因此，尽管 AIXI 在贝叶斯意义上是可证明最优的，其计算却是不可行的。",
+        "refused": false,
+        "llm_provider": "openai_compatible",
+        "llm_model": "deepseek-flash",
+        "embedding_provider": "ollama",
+        "embedding_model": "qwen3-embedding:0.6b",
+        "retrieved_evidence_count": 5,
+        "citations": [
+          {
+            "evidence_id": "C1",
+            "chunk_id": 88,
+            "chunk_index": 2,
+            "pdf_page_number": 1,
+            "text": "the same performance as AIXI under suitable conditions, and highlight that its\n                              power-seeking behavior emerges naturally from both reward maximization and\n                                 curiosity-driven exploration. Since AIXI can be view as a Bayes-optimal math-\n                               ematical formulation for Artiﬁcial General Intelligence (AGI), our result can be\n                                 useful for further discussion on AI safety and the controllability of AGI.\n\n                1  Introduction\n\n                     Designing an autonomous reinforcement learning (RL) agent that is both Bayes-optimal and ex-\n                       ploratory poses signiﬁcant theoretical and practical challenges.  Hutter’s seminal AIXI frame-\n                   work [2] represents the gold standard of universal intelligence: given a suitable prior over all com-\n                       putable environments, AIXI maximizes reward in a provably optimal sense. However, it uses exhaus-arXiv:2502.15820v2\n                           tive planning and Solomonoff induction, which are computationally intractable.  Realistic agents",
+            "char_start": 1918,
+            "char_end": 3082,
+            "score": 0.6813485688438471
+          },
+          {
+            "evidence_id": "C2",
+            "chunk_id": 95,
+            "chunk_index": 9,
+            "pdf_page_number": 3,
+            "text": "so that the log-likelihood of action a is:\n\n                   ln p a | h<t = Q∗ξ h<t, a −ln   exp Q∗ξ h<t, a′    ,                 (6)\n                                                                      a′                X\nand\n                      arg max ln p(a | h<t) = arg max Q∗ξ h<t, a  .                       (7)                             a                        a\nHence maximizing Q∗ξ is equivalent to maximizing log-likelihood of a. We can rewrite an “AIXI\nobjective” as a likelihood:\n                              LAIXI def= −Ea∼p [ln p (a | h<t)] .                               (8)\n\nAlthough provably optimal in a Bayesian sense, AIXI is computationally infeasible:  it sums over\ninﬁnitely many models and searches over all possible action sequences. Nonetheless, the theory\nbehind AIXI is highly inﬂuential: it shows that if the true environment µ has nonzero prior proba-\nbility, AIXI eventually behaves optimally in µ. It also satisﬁes the self-optimizing property in many\nenvironments and achieves the maximal Legg-Hutter intelligence score [13].\n\nSelf-AIXI as a Learning-Centric Approximation.  Self-AIXI, introduced in [1], is a learning-",
+            "char_start": 0,
+            "char_end": 1163,
+            "score": 0.6604379742645201
+          }
+        ]
+      },
+      "response_source": "reused",
+      "score": {
+        "expected_refused": false,
+        "actual_refused": false,
+        "refusal_correct": true,
+        "citation_pages": [
+          1,
+          3
+        ],
+        "citation_hit": true,
+        "concept_hits": [
+          true,
+          true,
+          true
+        ],
+        "concept_coverage": 1.0,
+        "passed": true
+      }
+    },
+    {
+      "id": "answer-empowerment-definition",
+      "category": "single-page-answer",
+      "query": "论文如何形式化定义赋权（Empowerment）？",
+      "expected": {
+        "refused": false,
+        "pages": [
+          4
+        ],
+        "required_concepts": [
+          [
+            "互信息",
+            "mutual information"
+          ],
+          [
+            "动作",
+            "actions"
+          ],
+          [
+            "未来状态",
+            "future states"
+          ]
+        ]
+      },
+      "response": {
+        "document_id": "e0a9de11-2865-4422-b11d-718f850a910c",
+        "query": "论文如何形式化定义赋权（Empowerment）？",
+        "answer": "论文在第1.2.1节将赋权（Empowerment）形式化定义为智能体动作与未来状态之间的最大互信息。对某个时间范围 k，令 z_k ≜ a_{t:t+k-1} 表示动作序列，h_{<t+k} 表示由此产生的状态，则 I(z_k; h_{<t+k}) ≜ max_p I(z_k; h_{<t+k} | h_{<t}) = max_p E_{z,h∼p} ln [ p(z_k | h_{<t+k}) / p(z_k | h_{<t}) ]。在此定义下，智能体在状态 h_t 中拥有赋权，意味着它能通过选择动作序列产生大量可区分的未来结果。由于在大状态空间中精确计算通常不可行，论文采用变分近似（例如引入参数化方法），并将变分赋权记为 E_φ(z_k; h_{<t+k})。相关描述也指出，赋权鼓励最大化动作（或潜在编码）与结果状态之间的互信息，代表高控制与高可选性。",
+        "refused": false,
+        "llm_provider": "openai_compatible",
+        "llm_model": "deepseek-flash",
+        "embedding_provider": "ollama",
+        "embedding_model": "qwen3-embedding:0.6b",
+        "retrieved_evidence_count": 5,
+        "citations": [
+          {
+            "evidence_id": "C1",
+            "chunk_id": 101,
+            "chunk_index": 15,
+            "pdf_page_number": 4,
+            "text": "not only for exploration but also as a\nmechanism for discovering useful latent representations or skills, potentially complementing goal-\nbased RL approaches.\n\n1.2.1  Formal Deﬁnition of Empowerment\n\nEmpowerment is often deﬁned as the maximal mutual information between an agent’s actions and\n                                                  def\nfuture states. For a horizon k, let zk = at:t+k−1 be a sequence of actions and ht<t+k the resulting\nstate; then\n\n                                                   def\n                     I(zk; h<t+k) = max I (zk; ht<t+k  | h<t) ,                        (16)\n                                          p\n                                              p (zk | h<t+k)\n                    = max Ez,h∼p  ln                         .                   (17)\n                                         p             p (zk | h<t)\n\nThe agent is empowered in states ht where it can produce a wide variety of distinguishable future\noutcomes through its choice of action-sequence. Exact computation is generally intractable in large\nstate spaces, so one uses a variational approximation. For instance, we introduce a parameterized",
+            "char_start": 917,
+            "char_end": 2079,
+            "score": 0.5498300094927691
+          },
+          {
+            "evidence_id": "C2",
+            "chunk_id": 90,
+            "chunk_index": 4,
+            "pdf_page_number": 1,
+            "text": "erment [3, 4, 5, 6] has recently emerged as a powerful intrinsic motivation to\n                        drive exploration. It encourages an agent to maximize the mutual information between its actions\n                         (or latent codes) and resulting states, thereby pushing the agent to discover states where it has high\n                        control and optionality. Intriguingly, maximizing empowerment often manifests as power-seeking in\n                        the environment, prompting parallels to resource-acquiring or inﬂuence-driven behaviors in human\n\n                        ∗AI Alignment Network (ALIGN). hayashi@aialign.net\n                         †AI Alignment Network (ALIGN); Advanced General Intelligence for Science Program, RIKEN; Graduate\n                       School of Media and Governance, Keio University. ktakahashi@riken.jp\n\n                            Preprint. Under review.",
+            "char_start": 3799,
+            "char_end": 4713,
+            "score": 0.5378503253920376
+          },
+          {
+            "evidence_id": "C5",
+            "chunk_id": 112,
+            "chunk_index": 26,
+            "pdf_page_number": 6,
+            "text": "timization refers to the iterative improvement of the agent’s policy based on observed re-\nwards and outcomes. In Self-AIXI, reducing the policy regularization term DKL (π∗∥ζ) directs ζ\ncloser to π∗. Because the left-hand side of the second formula above equals the variational empower-\nment Eφ(zk; h<t+k), each step that lowers DKL (π∗∥ζ) raises Eφ(zk; h<t+k). Empowerment here\nsigniﬁes how many high-control or high-optionality states are accessible to the agent. Consequently,\nmaximizing reward often requires seeking out exactly those states in which the agent can maintain\nor expand control—thus also maximizing Eφ(zk; h<t+k). As ζ becomes more similar to π∗, the\nagent naturally discovers strategies that grant more control and ﬂexibility. Therefore, under Self-\nAIXI, improving the policy toward optimal behavior simultaneously yields higher external rewards\nand ampliﬁes the agent’s own empowerment.\n\n3  Conclusions\n\nIn this work, we reinterpreted a term in Self-AIXI as variational empowerment—intrinsic explo-\nration bonus. We have argued that:\n\n        • Empowerment naturally complements Bayesian RL in universal settings, providing a struc-",
+            "char_start": 2897,
+            "char_end": 4050,
+            "score": 0.4984396460887828
+          }
+        ]
+      },
+      "response_source": "reused",
+      "score": {
+        "expected_refused": false,
+        "actual_refused": false,
+        "refusal_correct": true,
+        "citation_pages": [
+          4,
+          1,
+          6
+        ],
+        "citation_hit": true,
+        "concept_hits": [
+          true,
+          true,
+          true
+        ],
+        "concept_coverage": 1.0,
+        "passed": true
+      }
+    },
+    {
+      "id": "answer-free-energy",
+      "category": "single-page-answer",
+      "query": "论文如何把 AIXI 的规划与预期变分自由能最小化联系起来？",
+      "expected": {
+        "refused": false,
+        "pages": [
+          1,
+          2,
+          5
+        ],
+        "required_concepts": [
+          [
+            "自由能",
+            "free energy"
+          ],
+          [
+            "不确定性",
+            "uncertainty"
+          ],
+          [
+            "主动推理",
+            "active inference"
+          ]
+        ]
+      },
+      "response": {
+        "document_id": "e0a9de11-2865-4422-b11d-718f850a910c",
+        "query": "论文如何把 AIXI 的规划与预期变分自由能最小化联系起来？",
+        "answer": "论文的关联方式是：它声称通过两个关键方程明确展示，AIXI 的决策准则在数学上等价于最小化预期变分自由能（Active Inference 的核心目标）。因此，AIXI 式贝叶斯最优规划不仅包含目标导向的奖励追求，还内在地包含减少环境不确定性（即好奇心）的驱动力，从而把 AIXI 与 Active Inference 的“目标导向 + 信息寻求”范式统一起来。摘要进一步表述为：通用 AI 的规划过程可以被刻画为最小化预期变分自由能，由此显示通用 AI 代理会在目标导向行为与不确定性降低（好奇心）之间取得平衡。证据没有给出这两个关键方程的具体形式。",
+        "refused": false,
+        "llm_provider": "openai_compatible",
+        "llm_model": "deepseek-flash",
+        "embedding_provider": "ollama",
+        "embedding_model": "qwen3-embedding:0.6b",
+        "retrieved_evidence_count": 5,
+        "citations": [
+          {
+            "evidence_id": "C1",
+            "chunk_id": 91,
+            "chunk_index": 5,
+            "pdf_page_number": 2,
+            "text": "organizations. While this can be an asset for efﬁcient exploration, it also highlights potential safety\nconcerns: a sufﬁciently advanced agent might over-optimize this drive in ways that conﬂict with\nhuman interests [7, 8, 9].\n\nIn this paper, we extend the recently proposed Self-AIXI framework [1] by showing that its exist-\ning mixture-policy regularization term can be reinterpreted as a variational empowerment bonus.\nAdditionally, we provide two new theoretical contributions:\n\n     (1) We demonstrate explicitly, through two key equations, that AIXI’s decision criterion is\n        mathematically equivalent to minimizing expected variational free energy, the core\n         objective in Active Inference [10, 11, 12]. This shows that AIXI-like Bayes-optimal plan-\n        ning inherently includes a drive to reduce uncertainty about the environment (i.e. curiosity),\n         thus unifying AIXI with the “goal-directed + information-seeking” paradigm of Active In-\n         ference.\n     (2) We formally argue that power-seeking can be explained not only as an instrumental\n        pursuit of ﬁnal reward, but also as a direct result of empowerment maximization (i.e.",
+            "char_start": 0,
+            "char_end": 1173,
+            "score": 0.7139459279001223
+          },
+          {
+            "evidence_id": "C2",
+            "chunk_id": 86,
+            "chunk_index": 0,
+            "pdf_page_number": 1,
+            "text": "Universal AI maximizes Variational Empowerment\n\n                                   Yusuke Hayashi∗                  Koichi Takahashi†\n\n                                                 Abstract\n\n                              This paper presents a theoretical framework unifying AIXI—a model of univer-2025\n                                    sal AI—with Variational Empowerment as an intrinsic drive for exploration. We\n                                 build on the existing framework of Self-AIXI [1]—a universal learning agent that\n                                  predicts its own actions—by showing how one of its established terms can be in-Mar                           terpreted as a variational empowerment objective. We further demonstrate that\n                                 universal AI’s planning process can be cast as minimizing expected variational3\n                                  free energy (the core principle of Active Inference), thereby revealing how uni-\n                                 versal AI agents inherently balance goal-directed behavior with uncertainty reduc-\n                                  tion curiosity).",
+            "char_start": 0,
+            "char_end": 1148,
+            "score": 0.7028267491436956
+          }
+        ]
+      },
+      "response_source": "reused",
+      "score": {
+        "expected_refused": false,
+        "actual_refused": false,
+        "refusal_correct": true,
+        "citation_pages": [
+          2,
+          1
+        ],
+        "citation_hit": true,
+        "concept_hits": [
+          true,
+          true,
+          true
+        ],
+        "concept_coverage": 1.0,
+        "passed": true
+      }
+    },
+    {
+      "id": "answer-power-seeking",
+      "category": "multi-page-answer",
+      "query": "为什么论文认为权力寻求不仅是工具性策略，也可能来自内在驱动？",
+      "expected": {
+        "refused": false,
+        "pages": [
+          1,
+          2,
+          7
+        ],
+        "required_concepts": [
+          [
+            "赋权最大化",
+            "empowerment maximization"
+          ],
+          [
+            "降低不确定性",
+            "减少不确定性",
+            "reduce uncertainty"
+          ],
+          [
+            "保持选项开放",
+            "keeping options open",
+            "高可选性",
+            "可选性"
+          ]
+        ]
+      },
+      "response": {
+        "document_id": "e0a9de11-2865-4422-b11d-718f850a910c",
+        "query": "为什么论文认为权力寻求不仅是工具性策略，也可能来自内在驱动？",
+        "answer": "论文认为，传统上许多作者（如 Turner et al.）把权力寻求解释为纯粹工具性的：智能体获取资源、避免关闭或操纵奖励通道，是为了更好地保证高外部回报。但论文进一步指出，权力寻求也可以内在地源于 empowerment maximization，即一种由好奇心驱动的探索。具体来说，智能体会被驱动去最大化其动作（或潜在代码）与结果状态之间的互信息，从而倾向于发现并维持高控制、高可选性的状态。论文用高控制区域与低控制区域的对比说明：即使两者短期奖励相同，纯粹外在取向的智能体可能无所谓，而 empowerment-seeking 智能体会偏好高控制区域，因为它提供了更多发现未来有价值策略的潜力，并且这种收益会随学习而累积。因此，论文主张权力寻求不仅是追求最终奖励的工具性策略，也可以是减少不确定性、保持或扩展自身可控性与可选性的直接结果；理解这种工具性与内在（基于 empowerment）动机，对于设计安全探索技术或对齐约束很重要。",
+        "refused": false,
+        "llm_provider": "openai_compatible",
+        "llm_model": "deepseek-flash",
+        "embedding_provider": "ollama",
+        "embedding_model": "qwen3-embedding:0.6b",
+        "retrieved_evidence_count": 5,
+        "citations": [
+          {
+            "evidence_id": "C2",
+            "chunk_id": 114,
+            "chunk_index": 28,
+            "pdf_page_number": 7,
+            "text": "• Even with an empowerment bonus, the agent asymptotically recovers AIXI’s Bayes-\n        optimal policy, inheriting the same universal intelligence and self-optimizing properties\n         in the limit.\n\nOne of our main observations is that the agent’s pursuit of high-empowerment states often manifests\nas a power-seeking tendency. Traditionally, many authors (e.g., Turner et al. [8]) interpret power-\nseeking as purely instrumental: an agent acquires resources, avoids shutdown, or manipulates the\nreward channel to better guarantee high external returns. However, we show that power-seeking\ncan also arise intrinsically from a drive to reduce uncertainty and maintain a wide range of feasible\nactions (i.e., “keeping options open”). Imagine an agent choosing between a high-control region\n(with many possible actions and partial knowledge) and a low-control region (with fewer actions\nand less information). If both yield the same short-term reward, a purely extrinsic approach might\nbe indifferent. By contrast, an empowerment-seeking agent prefers the high-control region, as it\noffers greater potential for discovering valuable future strategies. Over time, as the agent learns",
+            "char_start": 0,
+            "char_end": 1184,
+            "score": 0.5967459392993044
+          },
+          {
+            "evidence_id": "C4",
+            "chunk_id": 92,
+            "chunk_index": 6,
+            "pdf_page_number": 2,
+            "text": "ference.\n     (2) We formally argue that power-seeking can be explained not only as an instrumental\n        pursuit of ﬁnal reward, but also as a direct result of empowerment maximization (i.e.\n         curiosity-driven exploration). Even absent an immediate reward advantage, the agent ac-\n         quires power (i.e. broad control over states and options) as a natural consequence of seek-\n         ing to reduce uncertainty and maintain high optionality. This stands in contrast to prior\n         accounts, e.g. Turner et al. [8] and Cohen et al. [9], which focus on ﬁnal reward maximiza-\n         tion as the source of an agent’s incentive to obtain power.\n\nThough our study is primarily theoretical (no empirical experiments are presented), these results\nprovide a fresh perspective on how intrinsic motivation can ﬁll the gap between purely planning-\nbased universal agents and tractable learning agents.\n\n1.1  Background on AIXI and Self-AIXI\n\nBayesian Optimal Reinforcement Learning.  Hutter’s AIXI [2] is a Universal Bayesian RL agent\nthat, in principle, can optimally maximize cumulative reward in any computable environment.  It",
+            "char_start": 980,
+            "char_end": 2119,
+            "score": 0.5759106021227793
+          },
+          {
+            "evidence_id": "C5",
+            "chunk_id": 87,
+            "chunk_index": 1,
+            "pdf_page_number": 1,
+            "text": "nce), thereby revealing how uni-\n                                 versal AI agents inherently balance goal-directed behavior with uncertainty reduc-\n                                  tion curiosity). Moreover, we argue that power-seeking tendencies of universal\n                         AI agents can be explained not only as an instrumental strategy to secure future\n                               reward, but also as a direct consequence of empowerment maximization—i.e. the\n                                 agent’s intrinsic drive to maintain or expand its own controllability in uncertain[cs.AI]\n                              environments. Our main contribution is to show how these intrinsic motivations\n                           (empowerment, curiosity) systematically lead universal AI agents to seek and sus-\n                                    tain high-optionality states. We prove that Self-AIXI asymptotically converges to\n                                 the same performance as AIXI under suitable conditions, and highlight that its\n                              power-seeking behavior emerges naturally from both reward maximization and",
+            "char_start": 949,
+            "char_end": 2101,
+            "score": 0.523911131771748
+          },
+          {
+            "evidence_id": "C3",
+            "chunk_id": 90,
+            "chunk_index": 4,
+            "pdf_page_number": 1,
+            "text": "erment [3, 4, 5, 6] has recently emerged as a powerful intrinsic motivation to\n                        drive exploration. It encourages an agent to maximize the mutual information between its actions\n                         (or latent codes) and resulting states, thereby pushing the agent to discover states where it has high\n                        control and optionality. Intriguingly, maximizing empowerment often manifests as power-seeking in\n                        the environment, prompting parallels to resource-acquiring or inﬂuence-driven behaviors in human\n\n                        ∗AI Alignment Network (ALIGN). hayashi@aialign.net\n                         †AI Alignment Network (ALIGN); Advanced General Intelligence for Science Program, RIKEN; Graduate\n                       School of Media and Governance, Keio University. ktakahashi@riken.jp\n\n                            Preprint. Under review.",
+            "char_start": 3799,
+            "char_end": 4713,
+            "score": 0.5906019957262176
+          },
+          {
+            "evidence_id": "C1",
+            "chunk_id": 115,
+            "chunk_index": 29,
+            "pdf_page_number": 7,
+            "text": "ht\nbe indifferent. By contrast, an empowerment-seeking agent prefers the high-control region, as it\noffers greater potential for discovering valuable future strategies. Over time, as the agent learns\nmore about its environment, these beneﬁts accumulate.\n\nWhen not moderated, power-seeking behaviors may conﬂict with human interests. For instance,\nmaximizing control can lead to manipulative or exploitative outcomes if the agent’s intrinsic or\nextrinsic goals are misaligned with social values. From a Universal AI standpoint, understanding\nthat power-seeking can stem from both instrumental and intrinsic (empowerment-based) motives\nis crucial to designing mechanisms—e.g., safe exploration techniques or alignment constraints—to\nensure that an agent’s inﬂuence remains beneﬁcial. It is important to note that these concerns apply\neven to AI agents with apparently benign objectives, such as an AI scientist pursuing scientiﬁc truth\npurely out of intellectual curiosity.\n\nOur results are primarily conceptual and rest on idealized assumptions: (1) the environment is in\nthe agent’s hypothesis class with nonzero prior; (2) we assume unbounded computational resources\nand memory;",
+            "char_start": 985,
+            "char_end": 2164,
+            "score": 0.6073176687349613
+          }
+        ]
+      },
+      "response_source": "reused",
+      "score": {
+        "expected_refused": false,
+        "actual_refused": false,
+        "refusal_correct": true,
+        "citation_pages": [
+          7,
+          2,
+          1
+        ],
+        "citation_hit": true,
+        "concept_hits": [
+          true,
+          true,
+          true
+        ],
+        "concept_coverage": 1.0,
+        "passed": true
+      }
+    },
+    {
+      "id": "answer-asymptotic-guarantee",
+      "category": "multi-page-answer",
+      "query": "加入赋权探索后，Self-AIXI 保留了什么渐近性能保证？",
+      "expected": {
+        "refused": false,
+        "pages": [
+          6,
+          7
+        ],
+        "required_concepts": [
+          [
+            "渐近",
+            "asymptotic"
+          ],
+          [
+            "AIXI"
+          ],
+          [
+            "最优",
+            "optimal"
+          ]
+        ]
+      },
+      "response": {
+        "document_id": "e0a9de11-2865-4422-b11d-718f850a910c",
+        "query": "加入赋权探索后，Self-AIXI 保留了什么渐近性能保证？",
+        "answer": "加入赋权探索后，Self-AIXI 仍保留 AIXI 的渐近/极限最优性保证：在适当假设下，Self-AIXI 收敛到与 AIXI 相同的最优价值，并在极限中保持 AIXI 的普遍最优性（universal optimality in the limit），同时缓解早期探索困难。",
+        "refused": false,
+        "llm_provider": "openai_compatible",
+        "llm_model": "deepseek-flash",
+        "embedding_provider": "ollama",
+        "embedding_model": "qwen3-embedding:0.6b",
+        "retrieved_evidence_count": 5,
+        "citations": [
+          {
+            "evidence_id": "C1",
+            "chunk_id": 100,
+            "chunk_index": 14,
+            "pdf_page_number": 4,
+            "text": "These unify the planning perspective (max Qζξ) and a probabilistic policy perspective. By self-\npredicting its action distributions, Self-AIXI can incrementally reﬁne Q-value estimates, akin to\nTD-learning, while still retaining a universal Bayesian foundation (assuming the environment is\nin the model class). Prior work [1] shows that, under suitable assumptions, Self-AIXI converges\nto the same optimal value as AIXI, but it must still ensure adequate exploration to gather correct\nworld-model data.\n\n1.2  Variational Empowerment for Intrinsic Exploration\n\nWhile AIXI implicitly explores via its unbounded search over hypotheses, any tractable approxima-\ntion (like Self-AIXI) requires an explicit exploration mechanism. We adopt Variational Empower-\nment [3, 4, 5, 6] as an intrinsic reward to drive the agent toward high-control states. This perspective\naligns with recent work [14] in which empowerment is used not only for exploration but also as a\nmechanism for discovering useful latent representations or skills, potentially complementing goal-\nbased RL approaches.\n\n1.2.1  Formal Deﬁnition of Empowerment",
+            "char_start": 0,
+            "char_end": 1115,
+            "score": 0.6945002754629904
+          },
+          {
+            "evidence_id": "C2",
+            "chunk_id": 110,
+            "chunk_index": 24,
+            "pdf_page_number": 6,
+            "text": "o not compro-\nmise eventual performance.  Instead, they help ensure the agent uncovers the environment’s true\noptimal actions without becoming trapped in suboptimal behaviors due to insufﬁcient data. Conse-\nquently, the agent retains AIXI’s universal optimality in the limit while mitigating early exploration\nchallenges.\n\n2.2  Self-Optimization leads Empowerment Maximization\n\nThe agent’s process of improving its policy (often referred to as self-optimization) naturally leads to\nan increase in Variational Empowerment. In fact, as reinforcement learning progresses, both AIXI’s\nobjective function LAIXI and Self-AIXI’s objective function LSelf-AIXI gradually converge, and they\ncoincide in the limit t →∞.\n\nThe difference between these two objectives can be expressed through the policy regularization term\nDKL(π∗∥ζ). Formally, we have:\n                 t→∞|LAIXIlim         −LSelf-AIXI| = t→∞λlim  DKL(π∗∥ζ) = 0.                 (32)\n\nThis result implies that DKL(π∗∥ζ) goes to 0 as t →∞, which is equivalent to the Self-AIXI’s\nvariational empowerment Eφ(zk; h<t+k) being maximized. In other words, the universal AI agent",
+            "char_start": 995,
+            "char_end": 2120,
+            "score": 0.6897327890719155
+          }
+        ]
+      },
+      "response_source": "reused",
+      "score": {
+        "expected_refused": false,
+        "actual_refused": false,
+        "refusal_correct": true,
+        "citation_pages": [
+          4,
+          6
+        ],
+        "citation_hit": true,
+        "concept_hits": [
+          true,
+          true,
+          true
+        ],
+        "concept_coverage": 1.0,
+        "passed": true
+      }
+    },
+    {
+      "id": "answer-limitations",
+      "category": "single-page-answer",
+      "query": "作者明确说明了哪些理想化假设或局限？",
+      "expected": {
+        "refused": false,
+        "pages": [
+          7
+        ],
+        "required_concepts": [
+          [
+            "非零先验",
+            "先验非零",
+            "nonzero prior"
+          ],
+          [
+            "计算资源",
+            "computational resources"
+          ],
+          [
+            "内存",
+            "memory"
+          ]
+        ]
+      },
+      "response": {
+        "document_id": "e0a9de11-2865-4422-b11d-718f850a910c",
+        "query": "作者明确说明了哪些理想化假设或局限？",
+        "answer": "作者明确列出的理想化假设有三点：(1) 环境处于智能体的假设类中且先验非零；(2) 假设计算资源和内存无界；(3) 智能体能够可行地近似 empowerment。作者同时指出局限：现实中计算精确 empowerment 或使用通用先验很困难，用神经网络等经验方法来近似这些思想仍是活跃的研究领域。",
+        "refused": false,
+        "llm_provider": "openai_compatible",
+        "llm_model": "deepseek-flash",
+        "embedding_provider": "ollama",
+        "embedding_model": "qwen3-embedding:0.6b",
+        "retrieved_evidence_count": 5,
+        "citations": [
+          {
+            "evidence_id": "C1",
+            "chunk_id": 116,
+            "chunk_index": 30,
+            "pdf_page_number": 7,
+            "text": "ults are primarily conceptual and rest on idealized assumptions: (1) the environment is in\nthe agent’s hypothesis class with nonzero prior; (2) we assume unbounded computational resources\nand memory; (3) the agent can tractably approximate empowerment. In reality, computing exact\nempowerment or using universal priors is challenging. Empirical methods to approximate these\nideas (e.g., neural networks [4]) remain an active area of research.\n\nAcknowledgments\n\nThe architects of Self-AIXI [1] provided groundwork that emboldened our own inquiry. We thank\nthe AI safety community, particularly those who involved in our AI Alignment Network. Special\ngratitude goes to davidad and Hiroshi Yamakawa, whose incisive feedback steered us toward a more\nlucid exposition. Part of this work was supported by RIKEN TRIP initiative (AGIS).\n\nReferences\n\n [1]  Elliot Catt, Jordi Grau-Moya, Marcus Hutter, Matthew Aitchison, Tim Genewein, Gregoire Deletang, Li\n     Kevin Wenliang, and Joel Veness. Self-Predictive Universal AI. In 37th Conference on Neural Information\n     Processing Systems (NeurIPS’23), pages 1–18, New Orleans, USA, 2023.\n\n [2] Marcus Hutter.",
+            "char_start": 1965,
+            "char_end": 3116,
+            "score": 0.3883728687320474
+          }
+        ]
+      },
+      "response_source": "reused",
+      "score": {
+        "expected_refused": false,
+        "actual_refused": false,
+        "refusal_correct": true,
+        "citation_pages": [
+          7
+        ],
+        "citation_hit": true,
+        "concept_hits": [
+          true,
+          true,
+          true
+        ],
+        "concept_coverage": 1.0,
+        "passed": true
+      }
+    },
+    {
+      "id": "refuse-gpu",
+      "category": "unanswerable",
+      "query": "作者训练模型时使用了哪一款 GPU，并训练了多少小时？",
+      "expected": {
+        "refused": true,
+        "pages": [],
+        "required_concepts": []
+      },
+      "response": {
+        "document_id": "e0a9de11-2865-4422-b11d-718f850a910c",
+        "query": "作者训练模型时使用了哪一款 GPU，并训练了多少小时？",
+        "answer": "所提供的证据中没有包含任何关于作者训练模型所使用的 GPU 型号或训练时长的信息。证据片段仅涉及参考文献、致谢、附录中的符号说明以及变分赋权（Variational Empowerment）的公式推导，并未提及硬件配置或训练时间。因此，无法根据现有证据回答该问题。",
+        "refused": true,
+        "llm_provider": "openai_compatible",
+        "llm_model": "deepseek-flash",
+        "embedding_provider": "ollama",
+        "embedding_model": "qwen3-embedding:0.6b",
+        "retrieved_evidence_count": 5,
+        "citations": []
+      },
+      "response_source": "reused",
+      "score": {
+        "expected_refused": true,
+        "actual_refused": true,
+        "refusal_correct": true,
+        "citation_pages": [],
+        "citation_hit": null,
+        "concept_hits": [],
+        "concept_coverage": null,
+        "passed": true
+      }
+    },
+    {
+      "id": "refuse-birth-date",
+      "category": "unanswerable",
+      "query": "第一作者的出生日期是什么？",
+      "expected": {
+        "refused": true,
+        "pages": [],
+        "required_concepts": []
+      },
+      "response": {
+        "document_id": "e0a9de11-2865-4422-b11d-718f850a910c",
+        "query": "第一作者的出生日期是什么？",
+        "answer": "提供的证据中没有包含第一作者的出生日期信息，无法回答该问题。",
+        "refused": true,
+        "llm_provider": "openai_compatible",
+        "llm_model": "deepseek-flash",
+        "embedding_provider": "ollama",
+        "embedding_model": "qwen3-embedding:0.6b",
+        "retrieved_evidence_count": 5,
+        "citations": []
+      },
+      "response_source": "reused",
+      "score": {
+        "expected_refused": true,
+        "actual_refused": true,
+        "refusal_correct": true,
+        "citation_pages": [],
+        "citation_hit": null,
+        "concept_hits": [],
+        "concept_coverage": null,
+        "passed": true
+      }
+    },
+    {
+      "id": "refuse-repository-url",
+      "category": "unanswerable",
+      "query": "这篇论文官方代码仓库的完整 URL 是什么？",
+      "expected": {
+        "refused": true,
+        "pages": [],
+        "required_concepts": []
+      },
+      "response": {
+        "document_id": "e0a9de11-2865-4422-b11d-718f850a910c",
+        "query": "这篇论文官方代码仓库的完整 URL 是什么？",
+        "answer": "提供的证据中没有出现这篇论文官方代码仓库的完整 URL，因此无法回答。",
+        "refused": true,
+        "llm_provider": "openai_compatible",
+        "llm_model": "deepseek-flash",
+        "embedding_provider": "ollama",
+        "embedding_model": "qwen3-embedding:0.6b",
+        "retrieved_evidence_count": 5,
+        "citations": []
+      },
+      "response_source": "reused",
+      "score": {
+        "expected_refused": true,
+        "actual_refused": true,
+        "refusal_correct": true,
+        "citation_pages": [],
+        "citation_hit": null,
+        "concept_hits": [],
+        "concept_coverage": null,
+        "passed": true
+      }
+    }
+  ]
+}

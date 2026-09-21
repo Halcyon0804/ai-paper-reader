@@ -1,0 +1,33 @@
+# Environment and secrets
+.env
+.venv/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+pytest-cache-files-*/
+.ruff_cache/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Local caches
+.npm-cache/
+.pip-cache/
+backend/.test-tmp*/
+
+# Runtime data (keep directory placeholders only)
+data/papers/*
+!data/papers/.gitkeep
+data/vector_db/*
+!data/vector_db/.gitkeep
+data/database/*
+!data/database/.gitkeep
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,542 @@
+{
+  "document_id": "e0a9de11-2865-4422-b11d-718f850a910c",
+  "total": 16,
+  "max_k": 5,
+  "query_instruction": "给定一个关于学术论文的问题，检索论文中能够回答该问题的相关段落",
+  "mean_reciprocal_rank": 0.7677083333333332,
+  "metrics": [
+    {
+      "k": 1,
+      "hits": 10,
+      "hit_rate": 0.625,
+      "macro_recall": 0.59375
+    },
+    {
+      "k": 3,
+      "hits": 14,
+      "hit_rate": 0.875,
+      "macro_recall": 0.84375
+    },
+    {
+      "k": 5,
+      "hits": 16,
+      "hit_rate": 1.0,
+      "macro_recall": 1.0
+    }
+  ],
+  "cases": [
+    {
+      "query": "What theoretical framework does the paper present in the abstract?",
+      "expected_pages": [
+        1
+      ],
+      "retrieved_pages": [
+        2,
+        8,
+        1,
+        7,
+        4
+      ],
+      "first_relevant_rank": 3,
+      "reciprocal_rank": 0.3333333333333333,
+      "metrics": [
+        {
+          "k": 1,
+          "hit": false,
+          "recall": 0.0
+        },
+        {
+          "k": 3,
+          "hit": true,
+          "recall": 1.0
+        },
+        {
+          "k": 5,
+          "hit": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "query": "How does the abstract connect AIXI, variational empowerment, and active inference?",
+      "expected_pages": [
+        1
+      ],
+      "retrieved_pages": [
+        2,
+        1,
+        4,
+        6,
+        6
+      ],
+      "first_relevant_rank": 2,
+      "reciprocal_rank": 0.5,
+      "metrics": [
+        {
+          "k": 1,
+          "hit": false,
+          "recall": 0.0
+        },
+        {
+          "k": 3,
+          "hit": true,
+          "recall": 1.0
+        },
+        {
+          "k": 5,
+          "hit": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "query": "What two new theoretical contributions are explicitly listed by the authors?",
+      "expected_pages": [
+        2
+      ],
+      "retrieved_pages": [
+        2,
+        8,
+        6,
+        7,
+        1
+      ],
+      "first_relevant_rank": 1,
+      "reciprocal_rank": 1.0,
+      "metrics": [
+        {
+          "k": 1,
+          "hit": true,
+          "recall": 1.0
+        },
+        {
+          "k": 3,
+          "hit": true,
+          "recall": 1.0
+        },
+        {
+          "k": 5,
+          "hit": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "query": "Why might an advanced agent's exploration or power-seeking conflict with human interests?",
+      "expected_pages": [
+        2,
+        7
+      ],
+      "retrieved_pages": [
+        7,
+        1,
+        7,
+        2,
+        1
+      ],
+      "first_relevant_rank": 1,
+      "reciprocal_rank": 1.0,
+      "metrics": [
+        {
+          "k": 1,
+          "hit": true,
+          "recall": 0.5
+        },
+        {
+          "k": 3,
+          "hit": true,
+          "recall": 0.5
+        },
+        {
+          "k": 5,
+          "hit": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "query": "Why is AIXI computationally infeasible?",
+      "expected_pages": [
+        3
+      ],
+      "retrieved_pages": [
+        1,
+        3,
+        1,
+        1,
+        3
+      ],
+      "first_relevant_rank": 2,
+      "reciprocal_rank": 0.5,
+      "metrics": [
+        {
+          "k": 1,
+          "hit": false,
+          "recall": 0.0
+        },
+        {
+          "k": 3,
+          "hit": true,
+          "recall": 1.0
+        },
+        {
+          "k": 5,
+          "hit": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "query": "How does Self-AIXI approximate AIXI without exhaustively searching future action sequences?",
+      "expected_pages": [
+        3
+      ],
+      "retrieved_pages": [
+        3,
+        4,
+        3,
+        3,
+        5
+      ],
+      "first_relevant_rank": 1,
+      "reciprocal_rank": 1.0,
+      "metrics": [
+        {
+          "k": 1,
+          "hit": true,
+          "recall": 1.0
+        },
+        {
+          "k": 3,
+          "hit": true,
+          "recall": 1.0
+        },
+        {
+          "k": 5,
+          "hit": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "query": "How is empowerment formally defined using mutual information?",
+      "expected_pages": [
+        4
+      ],
+      "retrieved_pages": [
+        4,
+        1,
+        5,
+        7,
+        2
+      ],
+      "first_relevant_rank": 1,
+      "reciprocal_rank": 1.0,
+      "metrics": [
+        {
+          "k": 1,
+          "hit": true,
+          "recall": 1.0
+        },
+        {
+          "k": 3,
+          "hit": true,
+          "recall": 1.0
+        },
+        {
+          "k": 5,
+          "hit": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "query": "Why is variational empowerment introduced as an intrinsic exploration mechanism?",
+      "expected_pages": [
+        4
+      ],
+      "retrieved_pages": [
+        6,
+        6,
+        1,
+        4,
+        1
+      ],
+      "first_relevant_rank": 4,
+      "reciprocal_rank": 0.25,
+      "metrics": [
+        {
+          "k": 1,
+          "hit": false,
+          "recall": 0.0
+        },
+        {
+          "k": 3,
+          "hit": false,
+          "recall": 0.0
+        },
+        {
+          "k": 5,
+          "hit": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "query": "What free-energy functional is used to relate Bayesian reinforcement learning to active inference?",
+      "expected_pages": [
+        5
+      ],
+      "retrieved_pages": [
+        5,
+        2,
+        8,
+        6,
+        7
+      ],
+      "first_relevant_rank": 1,
+      "reciprocal_rank": 1.0,
+      "metrics": [
+        {
+          "k": 1,
+          "hit": true,
+          "recall": 1.0
+        },
+        {
+          "k": 3,
+          "hit": true,
+          "recall": 1.0
+        },
+        {
+          "k": 5,
+          "hit": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "query": "How is the regularization term in free-energy minimization related to empowerment?",
+      "expected_pages": [
+        5
+      ],
+      "retrieved_pages": [
+        5,
+        5,
+        5,
+        6,
+        6
+      ],
+      "first_relevant_rank": 1,
+      "reciprocal_rank": 1.0,
+      "metrics": [
+        {
+          "k": 1,
+          "hit": true,
+          "recall": 1.0
+        },
+        {
+          "k": 3,
+          "hit": true,
+          "recall": 1.0
+        },
+        {
+          "k": 5,
+          "hit": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "query": "What asymptotic performance guarantee does Self-AIXI retain when empowerment is used for exploration?",
+      "expected_pages": [
+        6
+      ],
+      "retrieved_pages": [
+        4,
+        6,
+        6,
+        6,
+        6
+      ],
+      "first_relevant_rank": 2,
+      "reciprocal_rank": 0.5,
+      "metrics": [
+        {
+          "k": 1,
+          "hit": false,
+          "recall": 0.0
+        },
+        {
+          "k": 3,
+          "hit": true,
+          "recall": 1.0
+        },
+        {
+          "k": 5,
+          "hit": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "query": "How does the paper connect Self-AIXI to maximal Legg-Hutter intelligence?",
+      "expected_pages": [
+        6
+      ],
+      "retrieved_pages": [
+        3,
+        3,
+        5,
+        3,
+        6
+      ],
+      "first_relevant_rank": 5,
+      "reciprocal_rank": 0.2,
+      "metrics": [
+        {
+          "k": 1,
+          "hit": false,
+          "recall": 0.0
+        },
+        {
+          "k": 3,
+          "hit": false,
+          "recall": 0.0
+        },
+        {
+          "k": 5,
+          "hit": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "query": "How can power-seeking arise intrinsically from keeping options open rather than only from external reward?",
+      "expected_pages": [
+        7
+      ],
+      "retrieved_pages": [
+        7,
+        2,
+        1,
+        1,
+        7
+      ],
+      "first_relevant_rank": 1,
+      "reciprocal_rank": 1.0,
+      "metrics": [
+        {
+          "k": 1,
+          "hit": true,
+          "recall": 1.0
+        },
+        {
+          "k": 3,
+          "hit": true,
+          "recall": 1.0
+        },
+        {
+          "k": 5,
+          "hit": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "query": "Where does the paper summarize symbols such as history, environment hypotheses, and policies?",
+      "expected_pages": [
+        8
+      ],
+      "retrieved_pages": [
+        8,
+        6,
+        7,
+        2,
+        7
+      ],
+      "first_relevant_rank": 1,
+      "reciprocal_rank": 1.0,
+      "metrics": [
+        {
+          "k": 1,
+          "hit": true,
+          "recall": 1.0
+        },
+        {
+          "k": 3,
+          "hit": true,
+          "recall": 1.0
+        },
+        {
+          "k": 5,
+          "hit": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "query": "Under what conditions does the KL-regularized update recover the conventional Self-AIXI greedy update?",
+      "expected_pages": [
+        9
+      ],
+      "retrieved_pages": [
+        9,
+        8,
+        8,
+        3,
+        6
+      ],
+      "first_relevant_rank": 1,
+      "reciprocal_rank": 1.0,
+      "metrics": [
+        {
+          "k": 1,
+          "hit": true,
+          "recall": 1.0
+        },
+        {
+          "k": 3,
+          "hit": true,
+          "recall": 1.0
+        },
+        {
+          "k": 5,
+          "hit": true,
+          "recall": 1.0
+        }
+      ]
+    },
+    {
+      "query": "Why is the modified action-selection rule described as trust-region-like?",
+      "expected_pages": [
+        9
+      ],
+      "retrieved_pages": [
+        9,
+        9,
+        2,
+        9,
+        9
+      ],
+      "first_relevant_rank": 1,
+      "reciprocal_rank": 1.0,
+      "metrics": [
+        {
+          "k": 1,
+          "hit": true,
+          "recall": 1.0
+        },
+        {
+          "k": 3,
+          "hit": true,
+          "recall": 1.0
+        },
+        {
+          "k": 5,
+          "hit": true,
+          "recall": 1.0
+        }
+      ]
+    }
+  ]
+}

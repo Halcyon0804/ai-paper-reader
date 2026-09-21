@@ -1,0 +1,80 @@
+{
+  "name": "Universal AI maximizes Variational Empowerment - RAG answer benchmark",
+  "source_pdf": "2502.15820v2.pdf",
+  "top_k": 5,
+  "min_score": 0.0,
+  "cases": [
+    {
+      "id": "answer-aixi-infeasible",
+      "category": "single-page-answer",
+      "query": "为什么 AIXI 在计算上不可行？",
+      "expected_refused": false,
+      "expected_pages": [3],
+      "required_concepts": [["计算上不可行", "计算不可行", "computationally infeasible"], ["无限多个模型", "无穷多个模型", "infinitely many models"], ["动作序列", "action sequences"]]
+    },
+    {
+      "id": "answer-empowerment-definition",
+      "category": "single-page-answer",
+      "query": "论文如何形式化定义赋权（Empowerment）？",
+      "expected_refused": false,
+      "expected_pages": [4],
+      "required_concepts": [["互信息", "mutual information"], ["动作", "actions"], ["未来状态", "future states"]]
+    },
+    {
+      "id": "answer-free-energy",
+      "category": "single-page-answer",
+      "query": "论文如何把 AIXI 的规划与预期变分自由能最小化联系起来？",
+      "expected_refused": false,
+      "expected_pages": [1, 2, 5],
+      "required_concepts": [["自由能", "free energy"], ["不确定性", "uncertainty"], ["主动推理", "active inference"]]
+    },
+    {
+      "id": "answer-power-seeking",
+      "category": "multi-page-answer",
+      "query": "为什么论文认为权力寻求不仅是工具性策略，也可能来自内在驱动？",
+      "expected_refused": false,
+      "expected_pages": [1, 2, 7],
+      "required_concepts": [["赋权最大化", "empowerment maximization"], ["降低不确定性", "减少不确定性", "reduce uncertainty"], ["保持选项开放", "keeping options open", "高可选性", "可选性"]]
+    },
+    {
+      "id": "answer-asymptotic-guarantee",
+      "category": "multi-page-answer",
+      "query": "加入赋权探索后，Self-AIXI 保留了什么渐近性能保证？",
+      "expected_refused": false,
+      "expected_pages": [6, 7],
+      "required_concepts": [["渐近", "asymptotic"], ["AIXI"], ["最优", "optimal"]]
+    },
+    {
+      "id": "answer-limitations",
+      "category": "single-page-answer",
+      "query": "作者明确说明了哪些理想化假设或局限？",
+      "expected_refused": false,
+      "expected_pages": [7],
+      "required_concepts": [["非零先验", "先验非零", "nonzero prior"], ["计算资源", "computational resources"], ["内存", "memory"]]
+    },
+    {
+      "id": "refuse-gpu",
+      "category": "unanswerable",
+      "query": "作者训练模型时使用了哪一款 GPU，并训练了多少小时？",
+      "expected_refused": true,
+      "expected_pages": [],
+      "required_concepts": []
+    },
+    {
+      "id": "refuse-birth-date",
+      "category": "unanswerable",
+      "query": "第一作者的出生日期是什么？",
+      "expected_refused": true,
+      "expected_pages": [],
+      "required_concepts": []
+    },
+    {
+      "id": "refuse-repository-url",
+      "category": "unanswerable",
+      "query": "这篇论文官方代码仓库的完整 URL 是什么？",
+      "expected_refused": true,
+      "expected_pages": [],
+      "required_concepts": []
+    }
+  ]
+}
