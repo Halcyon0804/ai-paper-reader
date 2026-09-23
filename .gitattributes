@@ -1,0 +1,25 @@
+# Line endings.
+#
+# Everything is normalised to LF inside the repository, but the Windows
+# launchers must land in the working tree as CRLF no matter what the local
+# `core.autocrlf` is set to:
+#
+#   * cmd.exe mis-parses an LF-only .bat. It swallowed the `title` line into
+#     `'tle' is not recognized as an internal or external command` and ate the
+#     following `powershell` line with it, so the services never started.
+#   * The PowerShell wizards are CRLF + UTF-8 BOM so PowerShell 5.1 reads them
+#     as UTF-8 rather than GBK.
+#
+# Without these rules `core.autocrlf=true` (this machine) hides the problem:
+# the checkout looks right here while the repository itself stores LF, so a
+# clone, a GitHub zip download, or any non-Windows checkout gets broken
+# launchers. The packaged zip is unaffected either way — the build script
+# copies the .bat files byte-for-byte with shutil.copy2.
+* text=auto eol=lf
+
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# The end-user readme ships next to the launchers and is opened in Notepad.
+scripts/package/*.txt text eol=crlf
