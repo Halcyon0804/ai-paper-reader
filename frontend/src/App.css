@@ -4,6 +4,17 @@
   grid-template-rows: auto auto 1fr auto;
   gap: 14px;
   padding: 18px;
+
+  /* Two scales, both written as inline variables from reading.ts:
+     --reading-* drives the reflowed PDF text, --result-* drives translations,
+     answers, evidence and notes in the right panel. Defaults keep the layout
+     sane before React sets the 号 value the user picked. */
+  --reading-fs: 16px;
+  --reading-lh: 1.85;
+  --reading-fs-small: 14px;
+  --result-fs: 18px;
+  --result-lh: 1.85;
+  --result-fs-small: 15px;
 }
 
 .app-header,
@@ -184,7 +195,7 @@
   display: block;
   margin-bottom: 3px;
   color: var(--accent);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 900;
   letter-spacing: 0.18em;
 }
@@ -359,18 +370,37 @@ button:disabled { cursor: not-allowed; opacity: 0.48; }
 .pdf-viewer-heading { min-height: 64px; padding: 0 17px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--border); background: white; }
 .pdf-viewer-heading > div { min-width: 0; }
 .pdf-viewer-heading h2 { max-width: 300px; overflow: hidden; color: var(--ink); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
-.pdf-viewer-heading > span { flex: 0 0 auto; color: var(--muted); font-size: 10px; }
+.pdf-viewer-heading > span { flex: 0 0 auto; color: var(--muted); font-size: 11px; }
+.pdf-viewer-heading-side { min-width: 0; display: flex; align-items: center; gap: 10px; }
+.pdf-viewer-heading-side > span { min-width: 0; overflow: hidden; color: var(--muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.pdf-full-translate { flex: 0 0 auto; min-height: 27px; padding: 0 10px; border: 1px solid #cfd8e0; border-radius: 5px; color: #3f5870; background: #fff; font-size: 11px; font-weight: 800; cursor: pointer; }
+.pdf-full-translate:hover { border-color: #b6c4d0; background: var(--accent-soft); }
 
-.pdf-toolbar { min-height: 45px; padding: 6px 12px; display: flex; align-items: center; gap: 7px; border-bottom: 1px solid #dfe3e9; background: #fafbfc; }
+.pdf-toolbar { position: relative; z-index: 20; min-height: 45px; padding: 6px 12px; display: flex; align-items: center; gap: 7px; border-bottom: 1px solid #dfe3e9; background: #fafbfc; flex-wrap: wrap; }
+/* Controls keep their own size and wrap onto a new row when the bar is full.
+   Letting them shrink instead squeezed the 「原文 / 文本」 switch down to one
+   character per line, so its labels overflowed the button. */
+.pdf-toolbar > :not(.pdf-toolbar-spacer) { flex-shrink: 0; }
 .pdf-toolbar button { width: 31px; height: 31px; border: 1px solid #d8dde5; border-radius: 8px; color: #4d5769; background: white; font-weight: 900; cursor: pointer; }
-.pdf-toolbar label { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 9px; font-weight: 800; }
+.pdf-toolbar label { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 11px; font-weight: 800; }
 .pdf-toolbar input { width: 52px; height: 30px; padding: 0 5px; border: 1px solid #d8dde5; border-radius: 7px; color: var(--ink); background: white; text-align: center; }
-.pdf-toolbar strong { min-width: 38px; color: #596273; font-size: 9px; text-align: center; }
+.pdf-toolbar strong { min-width: 38px; color: #596273; font-size: 11px; text-align: center; }
 .pdf-toolbar-spacer { flex: 1; }
 
-.pdf-viewport { position: relative; min-width: 0; min-height: 510px; max-height: 78svh; padding: 17px; overflow: auto; background: #dfe3e9; }
-.pdf-viewport .react-pdf__Document { min-width: min-content; display: flex; justify-content: center; }
-.pdf-viewport .react-pdf__Page { overflow: hidden; border-radius: 2px; background: white; box-shadow: 0 12px 30px rgba(34, 43, 58, 0.18); }
+/* The page fits the viewport width by default. An explicit zoom above 100%
+   is allowed to exceed it, and only then may the viewport scroll sideways. */
+.pdf-viewport { position: relative; min-width: 0; min-height: 510px; max-height: 78svh; padding: 17px; overflow-x: hidden; overflow-y: auto; background: #dfe3e9; }
+.pdf-viewport.is-zoomed { overflow-x: auto; }
+/* Hand tool: a drag pans instead of selecting, so text selection is off while
+   it is armed. Without it, dragging still works from the grey backdrop that
+   surrounds the page — never from inside the page, where a drag means "select". */
+.pdf-viewport.is-pan-ready { cursor: grab; }
+.pdf-viewport.is-panning { cursor: grabbing; }
+.pdf-viewport.is-pan-ready .textLayer { user-select: none; }
+.pdf-viewport .react-pdf__Document { display: flex; justify-content: center; }
+.pdf-viewport.is-zoomed .react-pdf__Document { justify-content: flex-start; }
+.pdf-viewport .react-pdf__Page { max-width: 100%; overflow: hidden; border-radius: 2px; background: white; box-shadow: 0 12px 30px rgba(34, 43, 58, 0.18); }
+.pdf-viewport.is-zoomed .react-pdf__Page { max-width: none; }
 .pdf-viewport .react-pdf__Page canvas { display: block; }
 .pdf-viewport .textLayer :is(span, br) { -webkit-text-fill-color: transparent; }
 .pdf-viewport .textLayer ::selection {
@@ -380,8 +410,465 @@ button:disabled { cursor: not-allowed; opacity: 0.48; }
   text-shadow: none;
 }
 .pdf-viewport .textLayer br::selection { background: transparent; }
-.pdf-state { min-width: 280px; min-height: 480px; display: grid; place-items: center; color: #687385; background: white; font-size: 12px; }
+/* Citation links live in the annotation layer pdf.js renders above the text
+   layer. pdf.js already paints a yellow hover box; the explicit cursor keeps
+   the affordance even for internal links, whose href is only a fragment. */
+.pdf-viewport .annotationLayer .linkAnnotation > a { cursor: pointer; }
+.evidence-highlight { position: absolute; z-index: 5; pointer-events: none; border-radius: 2px; background: rgba(255, 199, 54, 0.38); box-shadow: 0 0 0 1px rgba(172, 116, 0, 0.36); }
+/* Notes anchored to a passage. Unlike the evidence highlight these persist:
+   every anchored note on the page stays tinted in its own colour, and the one
+   the reader just located pulses so it is findable straight after a jump. */
+/* Flat tint, one band per line (see `mergeRectangles`): no inner underline and
+   no per-rect ring, so stacked boxes cannot look like double vision. */
+.note-highlight {
+  position: absolute;
+  z-index: 4;
+  pointer-events: none;
+  border-radius: 2px;
+  background: rgba(240, 180, 41, 0.26);
+}
+.note-highlight.is-rose { background: rgba(224, 100, 138, 0.24); }
+.note-highlight.is-sky { background: rgba(77, 148, 209, 0.24); }
+.note-highlight.is-mint { background: rgba(63, 168, 122, 0.24); }
+.note-highlight.is-violet { background: rgba(131, 117, 212, 0.24); }
+.note-highlight.is-focused { z-index: 6; }
+.note-highlight.is-focused::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border: 2px solid rgba(46, 64, 82, 0.55);
+  border-radius: 4px;
+  animation: note-focus-pulse 1.5s ease-out 2;
+}
+@keyframes note-focus-pulse {
+  0% { opacity: 0; transform: scale(1.08); }
+  25% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1); }
+}
+
+/* Bubble shown while the pointer rests on a highlight: the note behind it.
+   `pointer-events: none` keeps it from stealing the hover and flickering. */
+.note-bubble {
+  position: fixed;
+  z-index: 60;
+  transform: translate(-50%, -100%);
+  width: max-content;
+  max-width: 320px;
+  padding: 9px 11px 10px;
+  border: 1px solid #33465c;
+  border-radius: 8px;
+  background: #232f3e;
+  box-shadow: 0 12px 30px rgba(24, 31, 45, 0.34);
+  pointer-events: none;
+  animation: note-bubble-in 120ms ease-out;
+}
+.note-bubble.is-below { transform: translate(-50%, 0); }
+.note-bubble-head { margin-bottom: 5px; display: flex; align-items: center; gap: 6px; color: #a9b6c6; font-size: 11px; font-weight: 800; }
+.note-bubble-head i { width: 7px; height: 7px; border-radius: 50%; background: #f0b429; }
+.note-bubble.is-rose .note-bubble-head i { background: #e0648a; }
+.note-bubble.is-sky .note-bubble-head i { background: #4d94d1; }
+.note-bubble.is-mint .note-bubble-head i { background: #3fa87a; }
+.note-bubble.is-violet .note-bubble-head i { background: #8375d4; }
+.note-bubble p { margin: 0; color: #eef2f6; font-size: var(--result-fs-small); line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+@keyframes note-bubble-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.evidence-highlight-status { color: #775a1d; font-size: 11px; white-space: nowrap; }
+.evidence-highlight-status.is-missing { color: #9b5b34; }
+.pdf-link-status { color: #4a6382; font-size: 11px; white-space: nowrap; }
+.pdf-link-status.is-none { color: var(--muted); }
+.citation-jump-status { color: #2f6b4f; font-size: 11px; font-weight: 700; white-space: nowrap; animation: citation-notice-in 0.18s ease-out; }
+@keyframes citation-notice-in {
+  from { opacity: 0; transform: translateY(-2px); }
+  to { opacity: 1; transform: none; }
+}
+.pdf-state { min-width: 280px; min-height: 480px; display: grid; place-items: center; color: #687385; background: white; font-size: 13px; }
 .pdf-state.is-error { color: #a14a42; }
+
+/* Reader body: optional navigation sidebar on the left, page on the right. */
+.pdf-body { position: relative; min-width: 0; min-height: 0; display: flex; overflow: hidden; }
+.pdf-body > .pdf-viewport { flex: 1 1 auto; }
+
+/* Both panel tabs stay mounted and are hidden instead of unmounted, so the
+   `hidden` attribute must win over the flex `display` of the panel body. */
+[hidden] { display: none !important; }
+
+.pdf-side {
+  position: relative;
+  flex: 0 0 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid #dfe3e9;
+  background: #fff;
+  overflow: hidden;
+}
+.pdf-side.is-resizing { user-select: none; }
+.pdf-side.is-resizing .pdf-thumb-list,
+.pdf-side.is-resizing .pdf-outline-list { pointer-events: none; }
+
+/* Drag handle on the panel's right edge. Width is written to the DOM while
+   dragging (see PdfSidePanel) so the thumbnails do not re-render per frame. */
+.pdf-side-resizer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 8px;
+  background: transparent;
+  cursor: col-resize;
+  touch-action: none;
+}
+.pdf-side-resizer::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 4px;
+  width: 1px;
+  background: #e2e7ec;
+}
+.pdf-side-resizer:hover::after { width: 3px; left: 3px; background: #506b85; }
+.pdf-side-resizer:focus-visible { outline: none; }
+.pdf-side-resizer:focus-visible::after { width: 3px; left: 3px; background: #506b85; }
+.pdf-side-tabs {
+  flex: 0 0 auto;
+  min-height: 38px;
+  padding: 0 4px 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-bottom: 1px solid #eef1f5;
+}
+.pdf-side-tabs button {
+  width: auto;
+  height: 26px;
+  min-height: 26px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 5px;
+  color: #5a6572;
+  background: transparent;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.pdf-side-tabs button:hover { background: #f1f4f7; }
+.pdf-side-tabs button.is-active { color: #26313f; background: #e6ecf2; }
+.pdf-side-tabs .pdf-side-collapse { margin-left: auto; width: 24px; padding: 0; color: #8b949e; font-size: 15px; }
+
+.pdf-thumb-zoom {
+  flex: 0 0 auto;
+  min-height: 34px;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-bottom: 1px solid #eef1f5;
+}
+.pdf-thumb-zoom button {
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  color: #5a6572;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.pdf-thumb-zoom button:hover:not(:disabled) { background: #eef2f6; }
+.pdf-thumb-zoom button:disabled { opacity: .35; cursor: default; }
+.pdf-thumb-zoom input[type='range'] { flex: 1; min-width: 0; height: 18px; accent-color: #506b85; cursor: pointer; }
+
+/* `overflow-anchor: none` is deliberate: the browser must never compensate the
+   scroll position on its own here, or dragging the list snaps back. */
+.pdf-thumb-list {
+  flex: 1;
+  min-height: 0;
+  padding: 10px 8px 16px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overflow-anchor: none;
+  overscroll-behavior: contain;
+  /* `--thumb-columns` is set from the panel width (see `thumbLayout`): one
+     column while narrow, up to three once there is room for them. */
+  display: grid;
+  grid-template-columns: repeat(var(--thumb-columns, 1), minmax(0, 1fr));
+  column-gap: 12px;
+  row-gap: 14px;
+  align-content: start;
+}
+/* The wrapper react-pdf adds around the thumbnails must not be a layout box:
+   `display: contents` lets the thumbnails be the grid's own items. */
+.pdf-thumb-document { display: contents; }
+.pdf-side-empty { grid-column: 1 / -1; }
+.pdf-thumb {
+  position: relative;
+  width: 100%;
+  padding: 0 0 0 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.pdf-thumb::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  bottom: 20px;
+  left: 0;
+  width: 3px;
+  border-radius: 2px;
+  background: transparent;
+}
+.pdf-thumb.is-active::before { background: #3f5870; }
+/* The frame owns its size: width is the thumbnail scale, height comes from the
+   page aspect ratio, and the skeleton is the frame's own background rather than
+   a child that gets swapped for a canvas. Nothing in the row can therefore
+   change size when a thumbnail renders, which is what used to make the list
+   jump while scrolling. `content-box` keeps the canvas at its natural width
+   (the border would otherwise squeeze it and distort the page). */
+.pdf-thumb-frame {
+  box-sizing: content-box;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  overflow: hidden;
+  contain: layout paint;
+  border: 1px solid #e2e7ec;
+  border-radius: 2px;
+  background: linear-gradient(120deg, #f4f6f9 30%, #e9edf1 50%, #f4f6f9 70%);
+  box-shadow: 0 2px 6px rgba(34, 43, 58, 0.08);
+}
+.pdf-thumb.is-active .pdf-thumb-frame { border-color: #506b85; box-shadow: 0 0 0 2px rgba(80, 107, 133, 0.25); }
+.pdf-thumb-frame .react-pdf__Page { border-radius: 0; background: #fff; box-shadow: none; }
+.pdf-thumb-frame canvas { display: block; max-width: 100%; }
+.pdf-thumb-label { color: #7b8590; font-size: 10px; font-weight: 700; }
+.pdf-thumb-note {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-left: 5px;
+  border-radius: 50%;
+  background: #f0b429;
+  vertical-align: middle;
+}
+.pdf-thumb.is-active .pdf-thumb-label { color: #26313f; }
+
+/* Outline: collapsed by default, each branch opens on demand. */
+.pdf-thumb-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.pdf-outline-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.pdf-outline-tools {
+  flex: 0 0 auto;
+  padding: 6px 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-bottom: 1px solid #eef1f5;
+}
+.pdf-outline-tools span { flex: 1; min-width: 0; color: #8b949e; font-size: 10px; }
+.pdf-outline-tools button { padding: 3px 6px; border: 1px solid #e2e7ec; border-radius: 4px; color: #5a6572; background: #fff; font-size: 10px; cursor: pointer; }
+.pdf-outline-tools button:hover { background: #f1f4f7; }
+.pdf-outline-collapsed-hint { flex: 0 0 auto; margin: 0; padding: 7px 10px; border-top: 1px solid #eef1f5; color: #9aa3ad; font-size: 10px; }
+
+.pdf-outline-list { flex: 1; min-height: 0; padding: 8px 6px 16px; overflow-y: auto; overflow-anchor: none; }
+.pdf-outline-note { margin: 0 4px 8px; color: #8b949e; font-size: 10px; line-height: 1.5; }
+.pdf-outline-row { display: flex; align-items: stretch; gap: 2px; }
+.pdf-outline-toggle {
+  flex: 0 0 auto;
+  width: 15px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  color: #9aa3ad;
+  background: transparent;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 120ms ease;
+}
+.pdf-outline-toggle.is-leaf { cursor: default; }
+.pdf-outline-toggle.is-open { transform: rotate(90deg); color: #5a6572; }
+.pdf-outline-toggle:hover:not(.is-leaf) { color: #3d4a58; background: #f1f4f7; }
+.pdf-outline-entry {
+  flex: 1;
+  min-width: 0;
+  min-height: 28px;
+  padding: 5px 8px;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  border: 0;
+  border-radius: 5px;
+  color: #3d4a58;
+  background: transparent;
+  font-size: 11px;
+  line-height: 1.45;
+  text-align: left;
+  cursor: pointer;
+}
+.pdf-outline-entry span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pdf-outline-entry small { flex: 0 0 auto; color: #9aa3ad; font-size: 9px; font-weight: 700; }
+.pdf-outline-entry:hover:not(:disabled) { background: #f1f4f7; }
+.pdf-outline-entry.is-active { color: #1f2b39; background: #e6ecf2; font-weight: 700; }
+.pdf-outline-entry:disabled { color: #a6afb6; cursor: default; }
+.pdf-side-empty { margin: 12px 8px; color: #8b949e; font-size: 11px; line-height: 1.6; }
+
+/* "返回上次阅读页面": flush with the page edge, only after a jump. Kept as one
+   text run because flexbox flips its main axis under a vertical writing mode. */
+.pdf-return {
+  position: absolute;
+  z-index: 16;
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
+  padding: 14px 8px;
+  border: 1px solid #33465c;
+  border-right: 0;
+  border-radius: 8px 0 0 8px;
+  color: #f4f7fa;
+  background: #33465c;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(30, 41, 55, 0.22);
+}
+.pdf-return:hover { background: #3f5870; }
+
+/* Reflowed text mode: the parsed page text is laid out to the container width,
+   so changing the font size only changes line length, never the scroll axis. */
+.pdf-viewport.is-text-mode { padding: 0; background: #eef1f5; }
+.reader-text { padding: 18px 14px 40px; }
+.reader-page { max-width: 74ch; margin: 0 auto 18px; padding: 22px 26px; border-radius: 4px; background: white; box-shadow: 0 8px 22px rgba(34, 43, 58, 0.1); }
+.reader-page-label { margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 11px; font-weight: 800; letter-spacing: 0.06em; }
+.reader-page-body { color: #26313f; font-size: var(--reading-fs); line-height: var(--reading-lh); white-space: pre-wrap; overflow-wrap: anywhere; }
+.reader-page-empty { color: var(--muted); font-size: var(--reading-fs-small); line-height: 1.8; }
+/* Both marks stay flat: an inline `<mark>` is broken per line fragment, so any
+   ring or inset underline would be repeated once per line and read as ghosting. */
+.reader-mark { padding: 1px 2px; border-radius: 2px; color: inherit; background: rgba(255, 199, 54, 0.5); }
+.reader-note-mark { padding: 1px 2px; border-radius: 2px; color: inherit; background: rgba(240, 180, 41, 0.3); }
+.reader-note-mark.is-rose { background: rgba(224, 100, 138, 0.26); }
+.reader-note-mark.is-sky { background: rgba(77, 148, 209, 0.26); }
+.reader-note-mark.is-mint { background: rgba(63, 168, 122, 0.26); }
+.reader-note-mark.is-violet { background: rgba(131, 117, 212, 0.26); }
+.reader-note-mark.is-focused { animation: note-mark-pulse 1.5s ease-out 2; }
+/* The emphasis is a transient ring that fades back to nothing, so it never
+   becomes a permanent second outline around the passage. */
+@keyframes note-mark-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(46, 64, 82, 0); }
+  30% { box-shadow: 0 0 0 3px rgba(46, 64, 82, 0.3); }
+}
+
+/* Both segmented controls live inside `.pdf-toolbar`, whose generic
+   `button { width: 28px }` rule sits further down the file. Same specificity +
+   later position means it wins, so these selectors MUST keep the
+   `.pdf-toolbar` prefix (0,2,1 beats 0,1,1). Without it the 原文 / 文本 labels
+   get squeezed into a 28px pill and the text spills out of the highlight. */
+.pdf-toolbar .reader-mode-switch { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid #d8dde5; border-radius: 8px; background: #f2f4f7; }
+.pdf-toolbar .reader-mode-switch button { width: auto; min-width: 46px; min-height: 25px; padding: 0 11px; display: grid; place-items: center; border: 0; border-radius: 6px; color: #5a6572; background: transparent; font-size: 11px; font-weight: 800; white-space: nowrap; cursor: pointer; }
+.pdf-toolbar .reader-mode-switch button.is-active { color: #26313f; background: white; box-shadow: 0 1px 3px rgba(33, 43, 59, 0.14); }
+
+/* 缩略图 / 目录 panel buttons, mirroring the reference reader. Same prefix
+   requirement as the mode switch above. */
+.pdf-toolbar .reader-panel-switch { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid #d8dde5; border-radius: 8px; background: #f2f4f7; }
+.pdf-toolbar .reader-panel-switch button { width: 30px; min-height: 25px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 6px; color: #5a6572; background: transparent; cursor: pointer; }
+.pdf-toolbar .reader-panel-switch button:hover { background: #e7ecf1; }
+.pdf-toolbar .reader-panel-switch button.is-active { color: #26313f; background: white; box-shadow: 0 1px 3px rgba(33, 43, 59, 0.14); }
+.pdf-toolbar .reader-panel-switch svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; }
+/* Hand tool toggle: same box as the neighbouring icon buttons, filled while on. */
+.pdf-toolbar .pdf-pan-toggle { display: grid; place-items: center; }
+.pdf-toolbar .pdf-pan-toggle svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.pdf-toolbar .pdf-pan-toggle.is-active { color: #fff; border-color: #506b85; background: #506b85; }
+
+/* 号 size menu. The same control drives the reflowed PDF text (in the reader
+   toolbar) and the translations / answers (in the results panel). */
+.size-select { display: inline-flex; align-items: center; gap: 6px; color: #5a6572; font-size: 11px; font-weight: 800; white-space: nowrap; }
+.size-select .size-select-label { color: #7b8590; }
+.size-select select {
+  width: auto;
+  min-height: 28px;
+  padding: 0 6px;
+  border: 1px solid #d8dde5;
+  border-radius: 6px;
+  color: #2f3c4b;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.size-select select:hover { border-color: #a9b7c6; }
+.size-select select:focus-visible { outline: 2px solid rgba(64, 105, 160, 0.35); outline-offset: 1px; }
+
+/* Zoom control for the PDF page: preset menu plus − / + nudge buttons. */
+.pdf-toolbar .zoom-menu { position: relative; display: inline-flex; align-items: center; gap: 3px; padding: 3px; border: 1px solid #d8dde5; border-radius: 8px; background: #f2f4f7; }
+.pdf-toolbar .zoom-trigger {
+  width: auto;
+  height: 26px;
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  border-radius: 6px;
+  color: #2f3c4b;
+  background: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(33, 43, 59, 0.12);
+}
+.pdf-toolbar .zoom-trigger strong { min-width: 0; font-size: 11px; font-weight: 800; }
+.pdf-toolbar .zoom-trigger small { min-width: 0; color: #8b949e; font-size: 10px; font-weight: 700; }
+.pdf-toolbar .zoom-trigger > span { color: #7b8590; font-size: 9px; }
+.pdf-toolbar .zoom-step { width: 24px; height: 26px; padding: 0; border: 0; border-radius: 6px; color: #4d5769; background: transparent; font-size: 13px; font-weight: 900; cursor: pointer; }
+.pdf-toolbar .zoom-step:hover:not(:disabled) { background: #e4e9ee; }
+.pdf-toolbar .zoom-step:disabled { opacity: 0.35; cursor: default; }
+.pdf-toolbar .zoom-popup {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 138px;
+  max-height: 300px;
+  padding: 5px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #d3dae1;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 14px 34px rgba(24, 32, 45, 0.2);
+}
+.pdf-toolbar .zoom-popup button {
+  width: 100%;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 9px;
+  display: flex;
+  align-items: center;
+  border: 0;
+  border-radius: 5px;
+  color: #35424f;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.pdf-toolbar .zoom-popup button:hover { background: #f2f5f8; }
+.pdf-toolbar .zoom-popup button.is-active { color: #1f2b39; background: #dfe6ee; font-weight: 800; }
+.pdf-toolbar .zoom-popup-divider { height: 1px; margin: 5px 4px; background: #e6e9ee; }
 
 .selection-toolbar {
   position: absolute;
@@ -410,18 +897,19 @@ button:disabled { cursor: not-allowed; opacity: 0.48; }
 .selection-toolbar button {
   position: relative;
   z-index: 1;
-  min-height: 29px;
-  padding: 0 10px;
+  min-height: 32px;
+  padding: 0 13px;
   border: 0;
   border-radius: 7px;
   color: #f8f9fc;
   background: transparent;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   cursor: pointer;
 }
 
 .selection-toolbar button:hover { background: rgba(255, 255, 255, 0.12); }
+.selection-toolbar button.is-note { color: #ffd479; }
 
 .search-panel {
   position: sticky;
@@ -550,6 +1038,9 @@ button:disabled { cursor: not-allowed; opacity: 0.48; }
 }
 
 /* Research workspace refresh */
+/* Base UI text stays at or above 11px. Reading content scales through two
+   inline variables set from reading.ts: --reading-* for the reflowed PDF text
+   and --result-* for translations, answers, evidence and notes. */
 .app-shell { gap: 10px; padding: 10px; }
 .app-header {
   min-height: 52px;
@@ -567,7 +1058,7 @@ button:disabled { cursor: not-allowed; opacity: 0.48; }
   margin-left: 18px;
   overflow: hidden;
   color: #58636f;
-  font-size: 12px;
+  font-size: 13px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -577,21 +1068,21 @@ button:disabled { cursor: not-allowed; opacity: 0.48; }
   align-items: center;
   gap: 6px;
   color: #66717c;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 .system-status i { width: 7px; height: 7px; border-radius: 50%; background: #a1aab4; }
 .system-status.is-ready i { background: #2e8a5c; }
 .system-status.is-down { color: #9a5148; }
 .system-status.is-down i { background: #c46157; }
-.message-bar { min-height: 36px; padding: 7px 11px; border-radius: 7px; font-size: 11px; box-shadow: none; }
+.message-bar { min-height: 38px; padding: 8px 12px; border-radius: 7px; font-size: 13px; box-shadow: none; }
 .workspace {
-  grid-template-columns: 210px minmax(0, 1fr) minmax(360px, 400px);
+  grid-template-columns: 210px minmax(520px, 1fr) clamp(480px, 29vw, 640px);
   gap: 10px;
   height: calc(100svh - 112px);
   min-height: 560px;
 }
-.workspace.is-sidebar-collapsed { grid-template-columns: 34px minmax(0, 1fr) minmax(360px, 400px); }
+.workspace.is-sidebar-collapsed { grid-template-columns: 34px minmax(520px, 1fr) clamp(480px, 29vw, 640px); }
 .library-sidebar {
   min-width: 0;
   min-height: 0;
@@ -604,104 +1095,231 @@ button:disabled { cursor: not-allowed; opacity: 0.48; }
 }
 .library-sidebar.has-document, .library-sidebar.is-required { position: static; width: auto; max-height: none; box-shadow: none; overflow: hidden; }
 .sidebar-header { min-height: 58px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); }
-.sidebar-kicker { display: block; margin-bottom: 3px; color: #6d7c8b; font-size: 9px; font-weight: 800; letter-spacing: 0.14em; }
-.sidebar-header h1 { color: var(--ink); font-size: 15px; letter-spacing: -0.02em; }
-.sidebar-close { width: 25px; height: 25px; border: 1px solid var(--border); border-radius: 5px; color: #596675; background: #fff; font-size: 21px; line-height: 1; cursor: pointer; }
+.sidebar-kicker { display: block; margin-bottom: 3px; color: #6d7c8b; font-size: 11px; font-weight: 800; letter-spacing: 0.14em; }
+.sidebar-header h1 { color: var(--ink); font-size: 16px; letter-spacing: -0.02em; }
+.sidebar-close { width: 27px; height: 27px; border: 1px solid var(--border); border-radius: 5px; color: #596675; background: #fff; font-size: 21px; line-height: 1; cursor: pointer; }
 .sidebar-close:hover { color: var(--accent); background: var(--accent-soft); }
-.sidebar-add-button { min-height: 34px; margin: 10px 10px 5px; border: 1px solid #cbd6e0; border-radius: 6px; color: #3f5870; background: #f7f9fa; font-size: 11px; font-weight: 800; cursor: pointer; }
+.sidebar-add-button { min-height: 36px; margin: 10px 10px 5px; border: 1px solid #cbd6e0; border-radius: 6px; color: #3f5870; background: #f7f9fa; font-size: 12px; font-weight: 800; cursor: pointer; }
 .sidebar-add-button:hover { border-color: #9db0c2; background: #eef3f6; }
 .sidebar-add-button span { margin-right: 4px; font-size: 15px; vertical-align: -1px; }
 .sidebar-upload { margin: 5px 10px 10px; padding: 10px; border: 1px dashed #bcc8d2; border-radius: 6px; background: #fafbfc; }
 .sidebar-upload.is-dragging { border-color: var(--accent); background: var(--accent-soft); }
-.sidebar-upload strong { display: block; overflow: hidden; color: #344252; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
-.sidebar-upload small { display: block; margin-top: 4px; color: var(--muted); font-size: 9px; }
+.sidebar-upload strong { display: block; overflow: hidden; color: #344252; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar-upload small { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; }
 .sidebar-upload-actions { display: flex; gap: 5px; margin-top: 8px; }
-.sidebar-select-button, .sidebar-upload-button, .sidebar-index-button { min-height: 28px; padding: 0 8px; border-radius: 5px; font-size: 10px; font-weight: 800; cursor: pointer; }
+.sidebar-select-button, .sidebar-upload-button, .sidebar-index-button { min-height: 30px; padding: 0 8px; border-radius: 5px; font-size: 11px; font-weight: 800; cursor: pointer; }
 .sidebar-select-button { flex: 1; border: 1px solid var(--border); color: #566574; background: #fff; }
 .sidebar-upload-button, .sidebar-index-button { flex: 1; border: 1px solid #3f5870; color: #fff; background: #3f5870; }
 .sidebar-current { margin: 5px 10px 10px; padding: 10px; border: 1px solid var(--border); border-radius: 6px; background: #fbfcfd; }
 .sidebar-current-title { min-width: 0; display: flex; align-items: center; gap: 8px; }
 .sidebar-current-title > div { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.sidebar-current-title strong { overflow: hidden; color: #344252; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
-.sidebar-current-title small { color: var(--muted); font-size: 9px; }
-.sidebar-file-icon { width: 26px; height: 30px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 5px; color: #3f5870; background: #eaf0f4; font-size: 9px; font-weight: 900; }
+.sidebar-current-title strong { overflow: hidden; color: #344252; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar-current-title small { color: var(--muted); font-size: 11px; }
+.sidebar-rename-trigger { margin-top: 8px; padding: 2px 0; border: 0; color: #3f5870; background: transparent; font-size: 11px; cursor: pointer; }
+.sidebar-delete-trigger { margin-left: 12px; padding: 2px 0; border: 0; color: #a25248; background: transparent; font-size: 11px; cursor: pointer; }
+.sidebar-delete-trigger:disabled { opacity: .5; cursor: default; }
+.sidebar-rename-form { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.sidebar-rename-form input { box-sizing: border-box; width: 100%; padding: 5px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; }
+.sidebar-rename-form button { padding: 4px 6px; border: 0; color: #3f5870; background: transparent; font-size: 11px; cursor: pointer; }
+.sidebar-rename-form button:disabled { opacity: .5; cursor: default; }
+.sidebar-file-icon { width: 26px; height: 30px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 5px; color: #3f5870; background: #eaf0f4; font-size: 11px; font-weight: 900; }
 .sidebar-index-button { width: 100%; margin-top: 9px; }
-.sidebar-list-heading { min-height: 34px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--border); color: #67727e; font-size: 9px; font-weight: 800; }
+.sidebar-index-button:disabled { opacity: .55; cursor: default; }
+.env-check { margin-top: 9px; padding: 8px; border: 1px solid #e2e7ec; border-radius: 6px; background: #f6f8fa; }
+.env-check-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; color: #67727e; font-size: 11px; font-weight: 800; }
+.env-check-head button { padding: 1px 0; border: 0; color: #3f5870; background: transparent; font-size: 11px; cursor: pointer; }
+.env-check-head button:disabled { opacity: .55; cursor: default; }
+.env-check ul { margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; list-style: none; }
+.env-check li { display: grid; grid-template-columns: 7px 1fr; grid-template-areas: "dot name" ". detail"; gap: 1px 6px; align-items: center; color: #4b5867; font-size: 11px; }
+.env-check li i { grid-area: dot; width: 7px; height: 7px; border-radius: 50%; background: #aeb7bf; }
+.env-check li small { grid-area: detail; color: #89939e; font-size: 10px; }
+.env-check li.is-ok i { background: #3b865d; }
+.env-check li.is-missing i { background: #c07a34; }
+.env-check-hint { margin: 7px 0 0; color: #8a5a24; font-size: 10px; line-height: 1.5; word-break: break-word; }
+.env-check-note { margin: 5px 0 0; color: #4b5867; font-size: 10px; line-height: 1.5; }
+.sidebar-list-heading { min-height: 34px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--border); color: #67727e; font-size: 11px; font-weight: 800; }
 .sidebar-list-heading span:last-child { color: #9aa3ad; font-weight: 600; }
 .library-sidebar .document-list { min-height: 0; max-height: none; padding: 4px; overflow-y: auto; }
 .library-sidebar .document-row { padding: 8px 7px; gap: 8px; border-radius: 5px; }
 .library-sidebar .document-row:hover, .library-sidebar .document-row.is-selected { background: #f0f3f5; }
 .library-sidebar .document-row.is-selected { box-shadow: inset 2px 0 0 #506b85; }
-.library-sidebar .mini-file { width: 24px; height: 28px; border-radius: 5px; color: #536c83; background: #edf2f5; font-size: 8px; }
-.library-sidebar .document-row-copy strong { color: #3d4a58; font-size: 10px; }
-.library-sidebar .document-row-copy small { color: #89939e; font-size: 8px; }
-.sidebar-trigger { width: 34px; height: 100%; min-height: 100%; padding: 8px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--border); border-radius: 8px; color: #536a80; background: #fff; font-size: 9px; font-weight: 800; cursor: pointer; }
+.library-sidebar .mini-file { width: 24px; height: 28px; border-radius: 5px; color: #536c83; background: #edf2f5; font-size: 11px; }
+.library-sidebar .document-row-copy strong { color: #3d4a58; font-size: 12px; }
+.library-sidebar .document-row-copy small { color: #89939e; font-size: 11px; }
+.sidebar-trigger { width: 34px; height: 100%; min-height: 100%; padding: 8px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--border); border-radius: 8px; color: #536a80; background: #fff; font-size: 11px; font-weight: 800; cursor: pointer; }
 .sidebar-trigger:hover { background: var(--accent-soft); }
 .sidebar-trigger span { font-size: 15px; }
 .paper-column { height: 100%; min-height: 0; display: block; }
 .pdf-panel { order: initial; height: 100%; min-height: 0; border-radius: 8px; box-shadow: none; }
 .pdf-viewer { min-height: 0; height: 100%; }
 .pdf-viewer-heading { min-height: 48px; padding: 0 13px; }
-.pdf-viewer-heading h2 { font-size: 12px; }
-.pdf-toolbar { min-height: 38px; padding: 4px 9px; }
-.pdf-toolbar button { width: 27px; height: 27px; border-radius: 5px; }
-.pdf-toolbar input { width: 42px; height: 27px; border-radius: 5px; }
+.pdf-viewer-heading h2 { font-size: 13px; }
+.pdf-toolbar { min-height: 40px; padding: 5px 9px; }
+.pdf-toolbar button { width: 28px; height: 28px; border-radius: 5px; }
+.pdf-toolbar input { width: 46px; height: 28px; border-radius: 5px; }
 .pdf-viewport { min-height: 0; max-height: none; padding: 10px; }
 .search-panel { position: static; height: 100%; min-height: 0; border-radius: 8px; box-shadow: none; display: flex; flex-direction: column; }
 .search-heading { min-height: 58px; background: #fff; }
 .search-heading .eyebrow { color: #74808b; }
-.assistant-status { display: inline-flex; align-items: center; gap: 5px; color: #7a858f; font-size: 9px; }
+.assistant-status { display: inline-flex; align-items: center; gap: 5px; color: #7a858f; font-size: 11px; }
 .assistant-status i { width: 6px; height: 6px; border-radius: 50%; background: #aeb7bf; }
 .assistant-status.is-ready i { background: #3b865d; }
-.search-form { order: 3; padding: 10px 14px 12px; border-top: 1px solid var(--border); border-bottom: 0; background: #fff; }
-.search-form > label { margin-bottom: 6px; color: #6d7781; font-size: 10px; }
+.assistant-status.is-fallback { color: #8a5a24; }
+.assistant-status.is-fallback i { background: #c07a34; }
+.answer-mode-note { margin: 8px 0 0; padding: 6px 8px; border-left: 2px solid #c07a34; border-radius: 0 5px 5px 0; color: #8a5a24; background: #fdf6ec; font-size: var(--result-fs-small, 12px); line-height: 1.55; }
+.search-form { order: 3; padding: 12px 18px 14px; border-top: 1px solid var(--border); border-bottom: 0; background: #fff; }
+.search-form > label { margin-bottom: 6px; color: #6d7781; font-size: 12px; }
+.conversation-context { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 7px; color: #6d7781; font-size: 11px; }
+.conversation-context button { flex: 0 0 auto; padding: 2px 0; border: 0; color: #3f5870; background: transparent; font-size: 11px; cursor: pointer; }
 .query-box { border-radius: 7px; box-shadow: none; }
-.query-box textarea { min-height: 45px; padding: 10px; resize: none; font-size: 12px; line-height: 1.45; }
-.query-controls { min-height: 38px; padding: 5px; }
-.query-controls button { min-height: 28px; padding: 0 12px; border-radius: 5px; background: #2e4052; font-size: 10px; }
-.query-controls label { font-size: 9px; }
+.query-box textarea { min-height: 50px; padding: 11px; resize: none; font-size: 14px; line-height: 1.55; }
+.query-controls { min-height: 40px; padding: 5px; }
+.query-controls button { min-height: 30px; padding: 0 13px; border-radius: 5px; background: #2e4052; font-size: 12px; }
+.query-controls label { font-size: 11px; }
 .example-questions { margin-top: 7px; gap: 5px 12px; }
-.example-questions button { padding: 0; border: 0; border-radius: 0; color: #77828c; background: transparent; font-size: 9px; text-align: left; }
+.example-questions button { padding: 0; border: 0; border-radius: 0; color: #77828c; background: transparent; font-size: 12px; text-align: left; }
 .example-questions button:hover { color: #3f5870; background: transparent; }
-.results-heading { order: 1; padding: 12px 14px 7px; border-bottom: 1px solid var(--border); }
-.results-heading h2 { font-size: 12px; }
-.results-heading p, .results-heading > span { font-size: 9px; }
-.results-list { order: 2; flex: 1; min-height: 0; padding: 0 14px 12px; overflow-y: auto; }
+.results-heading { order: 1; padding: 14px 18px 8px; border-bottom: 1px solid var(--border); }
+.results-heading h2 { font-size: 14px; }
+.results-heading p, .results-heading > span { font-size: 12px; }
+.results-list { order: 2; flex: 1; min-height: 0; padding: 0 18px 14px; overflow-y: auto; }
+.results-heading-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px 10px; color: var(--muted); font-size: 11px; white-space: nowrap; }
+.history-toggle { padding: 5px 0; border: 0; color: #3f5870; background: transparent; font-size: 12px; font-weight: 700; cursor: pointer; }
+.history-toggle:disabled { color: #a6afb6; cursor: default; }
+.history-list { display: flex; flex-direction: column; }
+.history-empty { padding: 20px 0; color: var(--muted); font-size: 13px; }
+.history-entry { display: flex; flex-direction: column; gap: 5px; width: 100%; padding: 13px 0; border: 0; border-bottom: 1px solid var(--border); color: inherit; background: transparent; text-align: left; cursor: pointer; }
+.history-entry:hover { background: #f8fafb; }
+.history-entry-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.history-entry-meta strong { color: #40596f; font-size: 12px; }
+.history-entry-meta small { color: var(--muted); font-size: 11px; }
+.history-entry-text, .history-entry-preview { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.history-entry-text { color: #283746; font-size: 14px; }
+.history-entry-preview { color: var(--muted); font-size: 12px; }
+.notes-view { padding-top: 14px; }
+.note-form textarea { box-sizing: border-box; width: 100%; padding: 11px; border: 1px solid var(--border); border-radius: 6px; color: var(--ink); background: #fff; font: inherit; font-size: var(--result-fs); line-height: 1.6; resize: vertical; }
+.note-color-picker { display: flex; align-items: center; gap: 9px; margin: 10px 0 4px; }
+.note-color-swatch { width: 24px; height: 24px; border: 2px solid transparent; border-radius: 50%; cursor: pointer; }
+.note-color-swatch.is-active { border-color: #2e4052; box-shadow: 0 0 0 2px #fff inset; }
+.note-color-swatch.is-amber { background: #f0b429; }
+.note-color-swatch.is-rose { background: #e0648a; }
+.note-color-swatch.is-sky { background: #4d94d1; }
+.note-color-swatch.is-mint { background: #3fa87a; }
+.note-color-swatch.is-violet { background: #8375d4; }
+.note-form-actions { display: flex; align-items: center; gap: 10px; margin: 8px 0 16px; }
+.note-form-actions label { display: inline-flex; align-items: center; gap: 5px; margin-right: auto; color: var(--muted); font-size: 11px; }
+.note-form-actions button, .note-entry-heading button { padding: 4px 6px; border: 0; color: #3f5870; background: transparent; font-size: 11px; cursor: pointer; }
+.note-form-actions button[type="submit"] { padding: 7px 10px; border-radius: 5px; color: #fff; background: #2e4052; }
+.note-form-actions button:disabled { opacity: .5; cursor: default; }
+.note-entry { padding: 13px 0; border-top: 1px solid var(--border); }
+.note-entry { padding-left: 12px; border-left: 3px solid #dfe3e9; }
+.note-entry.is-amber { border-left-color: #f0b429; }
+.note-entry.is-rose { border-left-color: #e0648a; }
+.note-entry.is-sky { border-left-color: #4d94d1; }
+.note-entry.is-mint { border-left-color: #3fa87a; }
+.note-entry.is-violet { border-left-color: #8375d4; }
+.note-entry-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 11px; }
+.note-entry-heading > div { display: flex; flex-wrap: wrap; }
+.note-entry p { margin: 8px 0 0; color: #35424f; font-size: var(--result-fs); line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.note-entry.is-pinned { background: #fffdf5; }
+.note-pin-flag { margin-left: 6px; padding: 1px 5px; border-radius: 4px; color: #775a1d; background: #fdf0d0; font-size: 10px; font-weight: 800; }
+.note-plain-flag { margin-left: 6px; padding: 1px 5px; border-radius: 4px; color: #7b8590; background: #f1f4f7; font-size: 10px; font-weight: 800; }
+.note-link-button { display: inline-flex; align-items: center; gap: 4px; }
+.note-link-button svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; }
+.note-quote-text {
+  margin: 8px 0 0 !important;
+  padding: 6px 9px !important;
+  border-left: 3px solid #d8dee6 !important;
+  color: #6b7684 !important;
+  background: #f7f9fb !important;
+  font-size: var(--result-fs-small) !important;
+  line-height: 1.65 !important;
+}
+
+/* Draft: the passage taken from the PDF, kept above the textarea so the note
+   stays anchored to what the reader actually selected. */
+.note-quote {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 8px 9px;
+  border-left: 3px solid #f0b429;
+  border-radius: 0 5px 5px 0;
+  color: #5c6673;
+  background: #fbfaf5;
+  font-size: var(--result-fs-small);
+  line-height: 1.6;
+}
+.note-quote span { flex: 1; min-width: 0; max-height: 76px; overflow: hidden; overflow-wrap: anywhere; }
+.note-quote button { flex: 0 0 auto; padding: 0 4px; border: 0; color: #8b949e; background: transparent; font-size: 14px; cursor: pointer; }
+.note-quote button:hover { color: #a14a42; }
+
+.note-hint { margin: 0 0 8px; padding: 7px 9px; border-radius: 5px; color: #6b7684; background: #f7f9fb; font-size: var(--result-fs-small); line-height: 1.6; }
+.note-filter { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin: 0 0 6px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+.note-filter button { padding: 3px 8px; border: 1px solid var(--border); border-radius: 5px; color: #4b5567; background: #fff; font-size: 11px; cursor: pointer; }
+.note-filter button.is-active { color: #fff; border-color: #2e4052; background: #2e4052; }
+.note-filter label { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; color: var(--muted); font-size: 11px; }
+.note-filter-swatch { width: 18px !important; height: 18px; padding: 0 !important; border: 2px solid transparent !important; border-radius: 50%; }
+.note-filter-swatch.is-active { border-color: #2e4052 !important; background-image: none; }
+.note-filter-swatch.is-amber { background: #f0b429; }
+.note-filter-swatch.is-rose { background: #e0648a; }
+.note-filter-swatch.is-sky { background: #4d94d1; }
+.note-filter-swatch.is-mint { background: #3fa87a; }
+.note-filter-swatch.is-violet { background: #8375d4; }
+.note-filter-swatch.is-active { box-shadow: 0 0 0 2px #fff inset; }
+.note-export { margin-left: 0 !important; }
+.note-filter button:disabled { opacity: .45; cursor: default; }
 .results-empty { min-height: 180px; }
-.results-empty > span { width: 34px; height: 34px; border-radius: 7px; color: #62788d; background: #edf2f5; font-size: 18px; }
-.results-empty h3 { margin-top: 9px; color: #495764; font-size: 12px; }
-.results-empty p { font-size: 9px; }
+.results-empty > span { width: 36px; height: 36px; border-radius: 7px; color: #62788d; background: #edf2f5; font-size: 19px; }
+.results-empty h3 { margin-top: 9px; color: #495764; font-size: 14px; }
+.results-empty p { font-size: 12px; }
 .answer-card, .selection-result-card, .selection-progress-card { margin-top: 0; padding: 14px 0; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; box-shadow: none; }
 .answer-card.is-refused { background: transparent; }
-.answer-label { color: #3f5870; font-size: 10px; }
-.answer-card p, .selection-output { margin-top: 9px; color: #35424f; font-size: 12px; line-height: 1.7; }
+.answer-group { padding: 14px 0; border-bottom: 1px solid var(--border); }
+.answer-group .answer-card { padding: 0; border-bottom: 0; }
+.selection-result-card.is-pinned, .answer-group.is-pinned { padding-left: 12px; box-shadow: inset 3px 0 0 #c9a24a; }
+.answer-label { color: #3f5870; font-size: 12px; }
+.answer-card p, .selection-output { margin-top: 9px; color: #35424f; font-size: var(--result-fs); line-height: var(--result-lh); }
+.answer-query { margin-top: 9px; color: #5a6572; font-size: var(--result-fs-small); font-weight: 500; }
+.answer-card p.answer-query { font-size: var(--result-fs-small); line-height: 1.6; }
+.result-card-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.result-card-tools { display: flex; align-items: center; gap: 7px; flex: 0 0 auto; }
+.result-card-tools button { width: auto; padding: 3px 9px; border: 1px solid var(--border); border-radius: 5px; color: #5a6572; background: #fff; font-size: 11px; font-weight: 700; cursor: pointer; }
+.result-card-tools button.is-active { border-color: #c9a24a; color: #775a1d; background: #fdf6e3; }
+.result-card-tools button:last-child { padding: 2px 8px; font-size: 15px; line-height: 1.1; color: #8a949d; }
 .selection-progress-card { padding: 15px 0; }
-.selection-progress-heading strong { color: #3f5870; }
+.selection-progress-heading strong { color: #3f5870; font-size: 13px; }
+.selection-progress-heading small { font-size: 11px; }
 .progress-spinner { border-color: #dfe6ec; border-top-color: #506b85; }
 .selection-progress-track { background: #e9edf0; }
 .selection-progress-track i { background: #506b85; }
-.selection-stream-preview { color: #35424f; font-size: 12px; }
+.selection-stream-preview { color: #35424f; font-size: var(--result-fs); line-height: var(--result-lh); }
 .selection-source { margin-top: 14px; padding: 10px 0 0 10px; border: 0; border-left: 2px solid #c7d3dd; border-radius: 0; background: transparent; }
-.selection-source strong { color: #697681; font-size: 9px; }
-.selection-source button { color: #3f5870; background: transparent; font-size: 9px; }
-.selection-source p { margin-top: 7px; color: #6b7782; font-size: 10px; line-height: 1.6; }
+.selection-source strong { color: #697681; font-size: 11px; }
+.selection-source button { color: #3f5870; background: transparent; font-size: 11px; }
+.selection-source p { margin-top: 7px; color: #6b7782; font-size: var(--result-fs-small); line-height: 1.7; }
 .evidence-divider { margin: 14px 0 0; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
-.evidence-divider strong { color: #52616e; font-size: 10px; }
-.evidence-divider span { font-size: 8px; }
+.evidence-divider strong { color: #52616e; font-size: 12px; }
+.evidence-divider span { font-size: 11px; }
 .result-card { margin-top: 0; padding: 12px 0; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; box-shadow: none; }
-.result-card:first-child { border-color: var(--border); box-shadow: none; }
 .result-meta { gap: 7px; }
-.result-meta .page-citation { padding: 0; color: #3f5870; background: transparent; font-size: 9px; }
+.result-meta .page-citation { padding: 0; color: #3f5870; background: transparent; font-size: 11px; }
 .result-meta strong, .score-track { display: none; }
-.result-card p { margin-top: 7px; color: #68747f; font-size: 10px; line-height: 1.6; }
-.app-footer { min-height: 26px; padding: 0 5px; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: #8a949d; font-size: 9px; }
+.result-card p { margin-top: 7px; color: #68747f; font-size: var(--result-fs-small); line-height: 1.7; }
+.app-footer { min-height: 26px; padding: 0 5px; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: #8a949d; font-size: 11px; }
+
+@media (max-width: 1300px) {
+  .workspace, .workspace.is-sidebar-collapsed { grid-template-columns: 190px minmax(0, 1fr) 420px; }
+  .header-document { max-width: 340px; }
+}
 
 @media (max-width: 1100px) {
-  .workspace, .workspace.is-sidebar-collapsed { grid-template-columns: 190px minmax(0, 1fr) 340px; }
+  .workspace, .workspace.is-sidebar-collapsed { grid-template-columns: 180px minmax(0, 1fr) 390px; }
   .header-document { max-width: 280px; }
 }
 
-@media (max-width: 820px) {
+@media (max-width: 960px) {
   .workspace, .workspace.is-sidebar-collapsed { height: auto; min-height: 0; grid-template-columns: 1fr; }
   .library-sidebar { min-height: 0; max-height: 280px; }
   .sidebar-trigger { width: 100%; min-height: 36px; height: 36px; flex-direction: row; }

@@ -1,3 +1,5 @@
+import os
+import sys
 from functools import lru_cache
 from pathlib import Path
 
@@ -6,6 +8,37 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+
+def _is_frozen() -> bool:
+    """True when running from a packaged executable instead of source."""
+    return bool(getattr(sys, "frozen", False))
+
+
+def _bundle_root() -> Path:
+    """Directory holding packaged read-only assets such as the built web app."""
+    if not _is_frozen():
+        return PROJECT_ROOT
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass:
+        return Path(meipass)
+    return Path(sys.executable).resolve().parent / "_internal"
+
+
+def _app_root() -> Path:
+    """Directory holding writable data when the app is shipped as a folder."""
+    override = os.environ.get("AI_PAPER_READER_DATA_ROOT")
+    if override:
+        return Path(override)
+    if _is_frozen():
+        return Path(sys.executable).resolve().parent
+    return PROJECT_ROOT
+
+
+def _env_files() -> tuple[Path, ...]:
+    if _is_frozen():
+        return (_app_root() / ".env",)
+    return (PROJECT_ROOT / ".env",)
 
 
 class Settings(BaseSettings):
@@ -35,6 +68,13 @@ class Settings(BaseSettings):
     llm_api_key: SecretStr = SecretStr("")
     llm_timeout_seconds: float = 120.0
 
+    translation_provider: str = "ollama"
+    translation_model: str = "qwen3.5:4b"
+    translation_base_url: str = "http://127.0.0.1:11434"
+    translation_api_key: SecretStr = SecretStr("")
+    translation_timeout_seconds: float = 120.0
+    translation_think: bool = False
+
     embedding_provider: str = "ollama"
     embedding_model: str = "qwen3-embedding:0.6b"
     embedding_base_url: str = "http://127.0.0.1:11434"
@@ -43,7 +83,7 @@ class Settings(BaseSettings):
     retrieval_query_instruction: str = ""
 
     model_config = SettingsConfigDict(
-        env_file=PROJECT_ROOT / ".env",
+        env_file=_env_files(),
         env_file_encoding="utf-8",
         extra="ignore",
     )
@@ -51,6 +91,14 @@ class Settings(BaseSettings):
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    @property
+    def frontend_dist_path(self) -> Path:
+        """Built web app served by the backend when it is packaged together."""
+        override = os.environ.get("AI_PAPER_READER_WEB_DIR")
+        if override:
+            return Path(override)
+        return _bundle_root() / "web"
 
     @property
     def paper_storage_path(self) -> Path:
@@ -61,13 +109,13 @@ class Settings(BaseSettings):
         prefix = "sqlite:///./"
         if self.database_url.startswith(prefix):
             relative_path = self.database_url.removeprefix(prefix)
-            database_path = (PROJECT_ROOT / relative_path).resolve()
+            database_path = (_app_root() / relative_path).resolve()
             return f"sqlite:///{database_path.as_posix()}"
         return self.database_url
 
     @staticmethod
     def _project_path(path: Path) -> Path:
-        return path if path.is_absolute() else (PROJECT_ROOT / path).resolve()
+        return path if path.is_absolute() else (_app_root() / path).resolve()
 
 
 @lru_cache

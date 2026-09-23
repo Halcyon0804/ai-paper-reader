@@ -5,15 +5,17 @@ import pytest
 from app.db.models import Chunk
 from app.errors import RAGResponseError
 from app.providers.types import ChatMessage, ProviderHealth
-from app.services.rag import REFUSAL_ANSWER, RAGService
+from app.services.rag import REFUSAL_ANSWER, RAGPriorTurn, RAGService
 from app.services.retrieval import RetrievalHit
 
 
 class FakeRetrievalService:
     def __init__(self, hits: list[RetrievalHit]) -> None:
         self.hits = hits
+        self.last_query = ""
 
     async def search(self, *_args, **_kwargs) -> list[RetrievalHit]:
+        self.last_query = _kwargs["query"]
         return self.hits
 
 
@@ -89,6 +91,33 @@ async def test_grounded_answer_maps_evidence_ids_to_retrieval_hits() -> None:
     assert result.citations[0].hit.chunk.pdf_page_number == 7
     assert "[C1] PDF page 2" in llm.messages[1].content
     assert "[C2] PDF page 7" in llm.messages[1].content
+
+
+@pytest.mark.asyncio
+async def test_follow_up_uses_prior_turn_only_to_resolve_context() -> None:
+    retrieval = FakeRetrievalService([
+        make_hit(chunk_id=1, page=4, score=0.9, text="The dataset has 100 examples.")
+    ])
+    llm = FakeLLMProvider(
+        '{"answer":"It has 100 examples.","citations":["C1"],'
+        '"insufficient_evidence":false}'
+    )
+    result = await RAGService(retrieval).answer(  # type: ignore[arg-type]
+        None,  # type: ignore[arg-type]
+        document_id="doc-1",
+        query="How many examples does it have?",
+        top_k=5,
+        min_score=0.0,
+        embedding_provider=FakeEmbeddingProvider(),  # type: ignore[arg-type]
+        llm_provider=llm,  # type: ignore[arg-type]
+        prior_turns=[RAGPriorTurn(query="Which dataset is used?", answer="Dataset A is used.")],
+    )
+
+    assert "Which dataset is used?" in retrieval.last_query
+    assert "How many examples does it have?" in retrieval.last_query
+    assert "Conversation history (not evidence)" in llm.messages[1].content
+    assert "Dataset A is used." in llm.messages[1].content
+    assert [item.evidence_id for item in result.citations] == ["C1"]
 
 
 @pytest.mark.asyncio

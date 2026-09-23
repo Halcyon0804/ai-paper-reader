@@ -38,6 +38,42 @@ def initialize_database() -> None:
 
     settings.paper_storage_path.mkdir(parents=True, exist_ok=True)
     Base.metadata.create_all(bind=engine)
+    _apply_sqlite_column_migrations()
+
+
+#: Columns added after a table already existed. ``create_all`` only creates
+#: missing tables, so an existing database needs an explicit ALTER TABLE.
+_SQLITE_ADDED_COLUMNS: tuple[tuple[str, str, str], ...] = (
+    (
+        "notes",
+        "color",
+        "ALTER TABLE notes ADD COLUMN color VARCHAR(16) NOT NULL DEFAULT 'amber'",
+    ),
+    (
+        "notes",
+        "quote",
+        "ALTER TABLE notes ADD COLUMN quote TEXT",
+    ),
+    (
+        "notes",
+        "pinned",
+        "ALTER TABLE notes ADD COLUMN pinned BOOLEAN NOT NULL DEFAULT 0",
+    ),
+)
+
+
+def _apply_sqlite_column_migrations() -> None:
+    if not settings.resolved_database_url.startswith("sqlite"):
+        return
+    with engine.begin() as connection:
+        for table, column, statement in _SQLITE_ADDED_COLUMNS:
+            existing = {
+                row[1] for row in connection.exec_driver_sql(f"PRAGMA table_info({table})")
+            }
+            # An empty result means the table is absent; create_all will handle it.
+            if not existing or column in existing:
+                continue
+            connection.exec_driver_sql(statement)
 
 
 def get_db() -> Generator[Session, None, None]:

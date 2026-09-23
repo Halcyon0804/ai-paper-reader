@@ -1,5 +1,6 @@
 from collections.abc import AsyncIterator, Generator
 from pathlib import Path
+import sqlite3
 
 import httpx
 import pymupdf
@@ -11,6 +12,8 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.api.routes.documents import get_pdf_service
 from app.api.routes.rag import get_active_llm_provider
 from app.api.routes.retrieval import get_active_embedding_provider
+from app.api.routes.selection_actions import get_active_translation_provider
+from app.db import database as database_module
 from app.db.database import Base, get_db
 from app.db.models import Document
 from app.errors import DocumentStorageError
@@ -58,6 +61,10 @@ class DemoLLMProvider:
             '"citations":["C1"],"insufficient_evidence":false}'
         )
 
+    async def stream_chat(self, _messages: object) -> AsyncIterator[str]:
+        yield "该方法使用多语言基准"
+        yield "评估证据检索。"
+
 
 def create_text_pdf(
     path: Path, *, texts: list[str], title: str, font_name: str = "helv"
@@ -72,6 +79,32 @@ def create_text_pdf(
             fontsize=11,
             fontname=font_name,
         )
+    pdf.save(path)
+    pdf.close()
+
+
+def create_two_column_pdf(path: Path) -> None:
+    pdf = pymupdf.open()
+    pdf.set_metadata({"title": "Two Column Paper"})
+    page = pdf.new_page()
+    page.insert_textbox(
+        pymupdf.Rect(40, 100, 290, 700),
+        (
+            "Left column reports the abstract of the paper and keeps every "
+            "sentence inside the first column so that reading order is testable. "
+            "Alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu."
+        ),
+        fontsize=10,
+    )
+    page.insert_textbox(
+        pymupdf.Rect(330, 100, 580, 700),
+        (
+            "Right column continues the method section and must follow the left "
+            "column entirely. Nu xi omicron pi rho sigma tau upsilon phi chi psi "
+            "omega is the final word of the right column."
+        ),
+        fontsize=10,
+    )
     pdf.save(path)
     pdf.close()
 
@@ -182,6 +215,7 @@ async def document_client(tmp_path: Path) -> AsyncIterator[httpx.AsyncClient]:
     app.dependency_overrides[get_pdf_service] = lambda: service
     app.dependency_overrides[get_active_embedding_provider] = DemoEmbeddingProvider
     app.dependency_overrides[get_active_llm_provider] = DemoLLMProvider
+    app.dependency_overrides[get_active_translation_provider] = DemoLLMProvider
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app), base_url="http://test"
     ) as client:
@@ -259,6 +293,15 @@ async def test_upload_and_query_document_pages(
             "pdf_page_number": 2,
         },
     )
+    streamed_translation = await document_client.post(
+        f"/api/documents/{document_id}/selection-action/stream",
+        json={
+            "action": "translate",
+            "text": "We evaluate page-aware evidence retrieval using a multilingual benchmark.",
+            "pdf_page_number": 2,
+        },
+    )
+    history = await document_client.get(f"/api/documents/{document_id}/history")
     evaluation = await document_client.post(
         f"/api/documents/{document_id}/retrieval/evaluate",
         json={
@@ -323,6 +366,15 @@ async def test_upload_and_query_document_pages(
     assert "多语言基准" in translation.json()["result"]
     assert invalid_selection.status_code == 422
     assert invalid_selection.json()["error"]["code"] == "selection_source_mismatch"
+    assert streamed_translation.status_code == 200
+    assert '"type": "done"' in streamed_translation.text
+    assert history.status_code == 200
+    assert history.json()["total"] == 3
+    assert [item["kind"] for item in history.json()["items"]] == [
+        "selection", "selection", "rag"
+    ]
+    assert history.json()["items"][0]["response"]["pdf_page_number"] == 2
+    assert history.json()["items"][2]["response"]["citations"][0]["pdf_page_number"] == 2
     assert evaluation.status_code == 200
     assert evaluation.json()["recall_at_k"] == 1.0
     assert evaluation.json()["hits"] == 2
@@ -334,6 +386,25 @@ async def test_upload_and_query_document_pages(
         {"k": 2, "hits": 2, "hit_rate": 1.0, "macro_recall": 1.0},
     ]
     assert listing.json()["total"] == 1
+
+
+def test_parser_reads_two_column_pages_column_by_column(tmp_path: Path) -> None:
+    path = tmp_path / "two-column-paper.pdf"
+    create_two_column_pdf(path)
+
+    parsed = PDFParser().parse(path, fallback_title="fallback")
+    text = parsed.pages[0].text
+    flattened = " ".join(text.split())
+
+    assert "Left column reports the abstract of the paper" in flattened
+    assert "Right column continues the method section" in flattened
+    assert flattened.index("Left column") < flattened.index("Right column")
+    assert "omega is the final word of the right column." in flattened
+    # The two columns must not share a line, which is what a naive vertical sort
+    # of every span on the page produces.
+    assert not any(
+        "Left column" in line and "Right column" in line for line in text.split("\n")
+    )
 
 
 @pytest.mark.asyncio
@@ -380,3 +451,255 @@ async def test_invalid_pdf_is_rejected_without_database_record(
     assert response.status_code == 400
     assert response.json()["error"]["code"] == "invalid_pdf"
     assert listing.json()["total"] == 0
+
+
+@pytest.mark.asyncio
+async def test_document_notes_crud_and_page_validation(
+    document_client: httpx.AsyncClient, sample_pdfs: dict[str, Path]
+) -> None:
+    upload = await document_client.post(
+        "/api/documents/upload",
+        files={"file": ("paper.pdf", sample_pdfs["english"].read_bytes(), "application/pdf")},
+    )
+    document_id = upload.json()["document"]["id"]
+    base = f"/api/documents/{document_id}/notes"
+
+    invalid = await document_client.post(base, json={"content": "Test", "pdf_page_number": 3})
+    blank = await document_client.post(base, json={"content": "   ", "pdf_page_number": 1})
+    assert invalid.status_code == 404
+    assert blank.status_code == 422
+
+    created = await document_client.post(base, json={"content": "  Important idea  ", "pdf_page_number": 2})
+    assert created.status_code == 201
+    note = created.json()
+    assert note["content"] == "Important idea"
+    assert note["pdf_page_number"] == 2
+
+    updated = await document_client.put(
+        f"{base}/{note['id']}", json={"content": "Revised", "pdf_page_number": None}
+    )
+    listing = await document_client.get(base)
+    assert updated.status_code == 200
+    assert updated.json()["pdf_page_number"] is None
+    assert listing.json()["total"] == 1
+    assert listing.json()["items"][0]["content"] == "Revised"
+
+    deleted = await document_client.delete(f"{base}/{note['id']}")
+    assert deleted.status_code == 204
+    assert (await document_client.get(base)).json()["total"] == 0
+
+
+@pytest.mark.asyncio
+async def test_notes_keep_a_colour_and_reject_unknown_values(
+    document_client: httpx.AsyncClient, sample_pdfs: dict[str, Path]
+) -> None:
+    upload = await document_client.post(
+        "/api/documents/upload",
+        files={"file": ("paper.pdf", sample_pdfs["english"].read_bytes(), "application/pdf")},
+    )
+    document_id = upload.json()["document"]["id"]
+    base = f"/api/documents/{document_id}/notes"
+
+    defaulted = await document_client.post(base, json={"content": "No colour given"})
+    coloured = await document_client.post(
+        base, json={"content": "Colour given", "pdf_page_number": 1, "color": "violet"}
+    )
+    rejected = await document_client.post(base, json={"content": "Bad colour", "color": "chartreuse"})
+
+    assert defaulted.status_code == 201
+    assert defaulted.json()["color"] == "amber"
+    assert coloured.status_code == 201
+    assert coloured.json()["color"] == "violet"
+    assert rejected.status_code == 422
+
+    recoloured = await document_client.put(
+        f"{base}/{coloured.json()['id']}",
+        json={"content": "Colour given", "pdf_page_number": 1, "color": "sky"},
+    )
+    listing = await document_client.get(base)
+
+    assert recoloured.status_code == 200
+    assert recoloured.json()["color"] == "sky"
+    assert listing.json()["total"] == 2
+    assert {item["color"] for item in listing.json()["items"]} == {"amber", "sky"}
+
+
+@pytest.mark.asyncio
+async def test_notes_anchor_a_quote_and_pin_to_the_top(
+    document_client: httpx.AsyncClient, sample_pdfs: dict[str, Path]
+) -> None:
+    upload = await document_client.post(
+        "/api/documents/upload",
+        files={"file": ("paper.pdf", sample_pdfs["english"].read_bytes(), "application/pdf")},
+    )
+    document_id = upload.json()["document"]["id"]
+    base = f"/api/documents/{document_id}/notes"
+
+    plain = await document_client.post(base, json={"content": "Plain note"})
+    anchored = await document_client.post(
+        base,
+        json={
+            "content": "Anchored note",
+            "pdf_page_number": 1,
+            "quote": "  multilingual benchmark  ",
+        },
+    )
+    pinned = await document_client.put(
+        f"{base}/{plain.json()['id']}",
+        json={"content": "Plain note", "pinned": True},
+    )
+    listing = await document_client.get(base)
+
+    assert plain.status_code == 201
+    assert plain.json()["quote"] is None
+    assert plain.json()["pinned"] is False
+    assert anchored.status_code == 201
+    assert anchored.json()["quote"] == "multilingual benchmark"
+    assert pinned.status_code == 200
+    assert pinned.json()["pinned"] is True
+
+    items = listing.json()["items"]
+    assert [item["content"] for item in items] == ["Plain note", "Anchored note"]
+    assert all("quote" in item and "pinned" in item for item in items)
+
+
+def test_lightweight_migration_adds_note_colour_to_an_existing_table(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    database_path = tmp_path / "legacy.db"
+    legacy_engine = create_engine(f"sqlite:///{database_path.as_posix()}")
+    with legacy_engine.begin() as connection:
+        # Shape of the notes table before the colour column was introduced.
+        connection.exec_driver_sql(
+            "CREATE TABLE notes ("
+            "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+            "document_id VARCHAR(36) NOT NULL, "
+            "pdf_page_number INTEGER, "
+            "content TEXT NOT NULL)"
+        )
+        connection.exec_driver_sql(
+            "INSERT INTO notes (document_id, pdf_page_number, content)"
+            " VALUES ('doc-1', 1, 'existing note')"
+        )
+
+    class LegacySettings:
+        resolved_database_url = f"sqlite:///{database_path.as_posix()}"
+
+    monkeypatch.setattr(database_module, "engine", legacy_engine)
+    monkeypatch.setattr(database_module, "settings", LegacySettings())
+
+    database_module._apply_sqlite_column_migrations()
+
+    with legacy_engine.begin() as connection:
+        columns = {row[1] for row in connection.exec_driver_sql("PRAGMA table_info(notes)")}
+        rows = connection.exec_driver_sql("SELECT color FROM notes").fetchall()
+
+    assert "color" in columns
+    assert rows == [("amber",)]
+    legacy_engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_document_title_can_be_renamed_without_changing_pdf(
+    document_client: httpx.AsyncClient, sample_pdfs: dict[str, Path]
+) -> None:
+    upload = await document_client.post(
+        "/api/documents/upload",
+        files={"file": ("paper.pdf", sample_pdfs["english"].read_bytes(), "application/pdf")},
+    )
+    document_id = upload.json()["document"]["id"]
+    path = f"/api/documents/{document_id}"
+
+    invalid = await document_client.patch(path, json={"title": "   "})
+    renamed = await document_client.patch(path, json={"title": "  Better title  "})
+    fetched = await document_client.get(path)
+    pdf = await document_client.get(f"{path}/file")
+
+    assert invalid.status_code == 422
+    assert renamed.status_code == 200
+    assert renamed.json()["title"] == "Better title"
+    assert fetched.json()["title"] == "Better title"
+    assert pdf.status_code == 200
+    assert pdf.content == sample_pdfs["english"].read_bytes()
+
+
+@pytest.mark.asyncio
+async def test_delete_document_cleans_pdf_index_notes_and_history(
+    document_client: httpx.AsyncClient,
+    sample_pdfs: dict[str, Path],
+    tmp_path: Path,
+) -> None:
+    upload = await document_client.post(
+        "/api/documents/upload",
+        files={"file": ("paper.pdf", sample_pdfs["english"].read_bytes(), "application/pdf")},
+    )
+    document_id = upload.json()["document"]["id"]
+    other_upload = await document_client.post(
+        "/api/documents/upload",
+        files={"file": ("other.pdf", sample_pdfs["chinese"].read_bytes(), "application/pdf")},
+    )
+    other_id = other_upload.json()["document"]["id"]
+    base = f"/api/documents/{document_id}"
+    pdf_path = tmp_path / "papers" / f"{document_id}.pdf"
+    other_path = tmp_path / "papers" / f"{other_id}.pdf"
+
+    assert (await document_client.post(f"{base}/index")).status_code == 200
+    assert (await document_client.post(f"{base}/notes", json={"content": "Keep this thought", "pdf_page_number": 1})).status_code == 201
+    assert (await document_client.post(
+        f"{base}/ask", json={"query": "What multilingual benchmark is evaluated?", "top_k": 1}
+    )).status_code == 200
+    assert pdf_path.is_file() and other_path.is_file()
+
+    deleted = await document_client.delete(base)
+    assert deleted.status_code == 204
+    assert not pdf_path.exists()
+    assert other_path.is_file()
+    assert (await document_client.get(base)).status_code == 404
+    assert (await document_client.get(f"/api/documents/{other_id}")).status_code == 200
+    assert (await document_client.delete(base)).status_code == 404
+
+    with sqlite3.connect(tmp_path / "test.db") as connection:
+        for table in ("documents", "pages", "chunks", "chunk_embeddings", "notes", "interaction_history"):
+            count = connection.execute(
+                f"SELECT count(*) FROM {table} WHERE document_id = ?" if table != "documents"
+                else "SELECT count(*) FROM documents WHERE id = ?",
+                (document_id,),
+            ).fetchone()[0]
+            assert count == 0, table
+
+
+@pytest.mark.asyncio
+async def test_follow_up_context_is_document_scoped(
+    document_client: httpx.AsyncClient, sample_pdfs: dict[str, Path]
+) -> None:
+    first = await document_client.post(
+        "/api/documents/upload",
+        files={"file": ("first.pdf", sample_pdfs["english"].read_bytes(), "application/pdf")},
+    )
+    second = await document_client.post(
+        "/api/documents/upload",
+        files={"file": ("second.pdf", sample_pdfs["chinese"].read_bytes(), "application/pdf")},
+    )
+    first_id = first.json()["document"]["id"]
+    second_id = second.json()["document"]["id"]
+    assert (await document_client.post(f"/api/documents/{first_id}/index")).status_code == 200
+
+    initial = await document_client.post(
+        f"/api/documents/{first_id}/ask",
+        json={"query": "Which benchmark is used?", "top_k": 1},
+    )
+    assert initial.status_code == 200
+    history_id = initial.json()["history_id"]
+    assert isinstance(history_id, int)
+
+    follow_up = await document_client.post(
+        f"/api/documents/{first_id}/ask",
+        json={"query": "What else is said about it?", "top_k": 1, "context_history_ids": [history_id]},
+    )
+    wrong_paper = await document_client.post(
+        f"/api/documents/{second_id}/ask",
+        json={"query": "What else?", "context_history_ids": [history_id]},
+    )
+    assert follow_up.status_code == 200
+    assert follow_up.json()["history_id"] != history_id
+    assert wrong_paper.status_code == 422

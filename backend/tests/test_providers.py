@@ -54,6 +54,36 @@ async def test_ollama_chat_and_stream_response_parsing() -> None:
 
 
 @pytest.mark.asyncio
+async def test_ollama_can_disable_thinking_for_translation() -> None:
+    request_payloads: list[dict[str, object]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        payload = json.loads(request.content)
+        request_payloads.append(payload)
+        if payload["stream"]:
+            return httpx.Response(
+                200,
+                text='{"message":{"content":"译文"},"done":true}\n',
+            )
+        return httpx.Response(200, json={"message": {"content": "译文"}})
+
+    provider = OllamaProvider(
+        ProviderConfig(
+            provider="ollama",
+            model="translation-model",
+            base_url="http://127.0.0.1:11434",
+            think=False,
+        ),
+        transport=httpx.MockTransport(handler),
+    )
+    messages = [ChatMessage(role="user", content="translate")]
+
+    assert await provider.chat(messages) == "译文"
+    assert [chunk async for chunk in provider.stream_chat(messages)] == ["译文"]
+    assert [payload["think"] for payload in request_payloads] == [False, False]
+
+
+@pytest.mark.asyncio
 async def test_openai_chat_and_stream_response_parsing() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         payload = json.loads(request.content)
@@ -139,4 +169,3 @@ async def test_malformed_response_is_rejected() -> None:
 
     with pytest.raises(ProviderResponseError, match="no chat choices"):
         await provider.chat([ChatMessage(role="user", content="hello")])
-

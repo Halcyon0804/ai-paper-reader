@@ -5,10 +5,12 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from app.errors import RAGResponseError
+from app.errors import RAGResponseError, VectorIndexNotReadyError
 from app.providers.embedding.base import EmbeddingProvider
+from app.providers.errors import ProviderError
 from app.providers.llm.base import LLMProvider
 from app.providers.types import ChatMessage
+from app.services.keyword_retrieval import KeywordRetrievalService
 from app.services.retrieval import RetrievalHit, RetrievalService
 
 
@@ -28,6 +30,15 @@ class RAGAnswerResult:
     refused: bool
     evidence: list[RAGEvidence]
     citations: list[RAGEvidence]
+    # "vector" when the embedding index was used, "keyword" when it was not
+    # available and the lexical fallback answered instead.
+    retrieval_mode: str = "vector"
+
+
+@dataclass(frozen=True)
+class RAGPriorTurn:
+    query: str
+    answer: str
 
 
 class RAGService:
@@ -36,11 +47,13 @@ class RAGService:
         retrieval_service: RetrievalService,
         *,
         max_context_chars: int = 12_000,
+        fallback_service: KeywordRetrievalService | None = None,
     ) -> None:
         if max_context_chars < 1:
             raise ValueError("max_context_chars must be at least 1")
         self.retrieval_service = retrieval_service
         self.max_context_chars = max_context_chars
+        self.fallback_service = fallback_service
 
     async def answer(
         self,
@@ -52,14 +65,17 @@ class RAGService:
         min_score: float,
         embedding_provider: EmbeddingProvider,
         llm_provider: LLMProvider,
+        prior_turns: list[RAGPriorTurn] | None = None,
     ) -> RAGAnswerResult:
-        hits = await self.retrieval_service.search(
+        prior_turns = (prior_turns or [])[-3:]
+        retrieval_query = self._retrieval_query(query, prior_turns)
+        hits, retrieval_mode = await self._retrieve(
             session,
             document_id=document_id,
-            query=query,
+            query=retrieval_query,
             top_k=top_k,
             min_score=min_score,
-            provider=embedding_provider,
+            embedding_provider=embedding_provider,
         )
         evidence = self._build_evidence(hits)
         if not evidence:
@@ -68,9 +84,10 @@ class RAGService:
                 refused=True,
                 evidence=[],
                 citations=[],
+                retrieval_mode=retrieval_mode,
             )
 
-        raw_response = await llm_provider.chat(self._messages(query, evidence))
+        raw_response = await llm_provider.chat(self._messages(query, evidence, prior_turns))
         answer, refused, citation_ids = self._parse_response(raw_response, evidence)
         evidence_by_id = {item.evidence_id: item for item in evidence}
         citations = [evidence_by_id[evidence_id] for evidence_id in citation_ids]
@@ -79,7 +96,46 @@ class RAGService:
             refused=refused,
             evidence=evidence,
             citations=citations,
+            retrieval_mode=retrieval_mode,
         )
+
+    async def _retrieve(
+        self,
+        session: Session,
+        *,
+        document_id: str,
+        query: str,
+        top_k: int,
+        min_score: float,
+        embedding_provider: EmbeddingProvider,
+    ) -> tuple[list[RetrievalHit], str]:
+        """Vector search, falling back to keyword search when it cannot run.
+
+        A missing or stale vector index — and an embedding service that is not
+        installed at all — are expected states on a reader's first run, not
+        errors. Answering from the lexical index keeps the paper usable and the
+        response says which path was taken.
+        """
+        try:
+            hits = await self.retrieval_service.search(
+                session,
+                document_id=document_id,
+                query=query,
+                top_k=top_k,
+                min_score=min_score,
+                provider=embedding_provider,
+            )
+            return hits, "vector"
+        except (VectorIndexNotReadyError, ProviderError):
+            if self.fallback_service is None:
+                raise
+            hits = self.fallback_service.search(
+                session,
+                document_id=document_id,
+                query=query,
+                top_k=top_k,
+            )
+            return hits, "keyword"
 
     def _build_evidence(self, hits: list[RetrievalHit]) -> list[RAGEvidence]:
         evidence: list[RAGEvidence] = []
@@ -102,7 +158,19 @@ class RAGService:
         return evidence
 
     @staticmethod
-    def _messages(query: str, evidence: list[RAGEvidence]) -> list[ChatMessage]:
+    def _retrieval_query(query: str, prior_turns: list[RAGPriorTurn]) -> str:
+        if not prior_turns:
+            return query
+        history = "\n".join(
+            f"Previous question: {turn.query[:250]}\nPrevious answer topic: {turn.answer[:350]}"
+            for turn in prior_turns
+        )
+        return f"{history}\nCurrent question: {query}"
+
+    @staticmethod
+    def _messages(
+        query: str, evidence: list[RAGEvidence], prior_turns: list[RAGPriorTurn] | None = None
+    ) -> list[ChatMessage]:
         context = "\n\n".join(
             f"[{item.evidence_id}] PDF page {item.hit.chunk.pdf_page_number}\n"
             f"{item.context_text}"
@@ -110,14 +178,21 @@ class RAGService:
         )
         system_prompt = (
             "You are a careful academic paper assistant. Answer only from the supplied "
-            "evidence. Never invent facts, citations, evidence IDs, or page numbers. "
+            "evidence. Conversation history may clarify references in the current question, "
+            "but it is not evidence and must not be cited or treated as a source of facts. "
+            "Never invent facts, citations, evidence IDs, or page numbers. "
             "Use the same language as the user's question. If the evidence is insufficient, "
             "say so and set insufficient_evidence to true. Return JSON only with this exact "
             "shape: {\"answer\": \"...\", \"citations\": [\"C1\"], "
             "\"insufficient_evidence\": false}. Citations must contain only evidence IDs "
             "that directly support the answer."
         )
-        user_prompt = f"Question:\n{query}\n\nEvidence:\n{context}"
+        history = "\n\n".join(
+            f"Earlier question: {turn.query[:500]}\nEarlier answer: {turn.answer[:800]}"
+            for turn in (prior_turns or [])
+        )
+        history_section = f"Conversation history (not evidence):\n{history}\n\n" if history else ""
+        user_prompt = f"{history_section}Question:\n{query}\n\nEvidence:\n{context}"
         return [
             ChatMessage(role="system", content=system_prompt),
             ChatMessage(role="user", content=user_prompt),

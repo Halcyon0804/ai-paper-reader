@@ -21,10 +21,10 @@ class ProviderConfig:
     base_url: str
     api_key: str = field(default="", repr=False)
     timeout_seconds: float = 120.0
+    think: bool | str | None = None
 
 
 @dataclass(frozen=True)
 class ProviderHealth:
     available: bool
     detail: str
-

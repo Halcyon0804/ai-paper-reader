@@ -7,7 +7,11 @@ from app.providers.embedding.openai_compatible import (
     OpenAICompatibleEmbeddingProvider,
 )
 from app.providers.errors import InvalidProviderError, ProviderConfigurationError
-from app.providers.factory import get_embedding_provider, get_llm_provider
+from app.providers.factory import (
+    get_embedding_provider,
+    get_llm_provider,
+    get_translation_provider,
+)
 from app.providers.llm.ollama import OllamaProvider
 from app.providers.llm.openai_compatible import OpenAICompatibleProvider
 
@@ -22,6 +26,10 @@ def make_settings(**overrides: object) -> Settings:
         "embedding_model": "small-embedding",
         "embedding_base_url": "http://127.0.0.1:11434",
         "embedding_api_key": SecretStr(""),
+        "translation_provider": "ollama",
+        "translation_model": "translation-model",
+        "translation_base_url": "http://127.0.0.1:11434",
+        "translation_api_key": SecretStr(""),
     }
     values.update(overrides)
     return Settings(_env_file=None, **values)
@@ -77,6 +85,22 @@ def test_invalid_provider_is_rejected() -> None:
         get_llm_provider(settings)
 
 
+def test_translation_provider_is_configured_independently() -> None:
+    settings = make_settings(
+        llm_provider="openai_compatible",
+        llm_base_url="https://llm.example/v1",
+        llm_api_key=SecretStr("llm-secret"),
+        translation_provider="ollama",
+        translation_model="qwen3.5:4b",
+    )
+
+    translation = get_translation_provider(settings)
+
+    assert isinstance(translation, OllamaProvider)
+    assert translation.model == "qwen3.5:4b"
+    assert translation.config.think is False
+
+
 def test_openai_compatible_provider_requires_api_key() -> None:
     settings = make_settings(
         llm_provider="openai_compatible",
@@ -93,4 +117,3 @@ def test_secret_values_are_masked_in_settings_repr() -> None:
     settings = make_settings(llm_api_key=SecretStr(secret))
 
     assert secret not in repr(settings)
-

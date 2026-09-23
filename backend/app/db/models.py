@@ -20,6 +20,11 @@ def utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+#: Palette shared by the note API, the SQLite default and the frontend picker.
+NOTE_COLORS: tuple[str, ...] = ("amber", "rose", "sky", "mint", "violet")
+NOTE_DEFAULT_COLOR = "amber"
+
+
 class Document(Base):
     __tablename__ = "documents"
 
@@ -113,4 +118,48 @@ class ChunkEmbedding(Base):
     content_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False
+    )
+
+
+class InteractionHistory(Base):
+    __tablename__ = "interaction_history"
+    __table_args__ = (
+        Index("ix_interaction_history_document_created", "document_id", "created_at"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    document_id: Mapped[str] = mapped_column(
+        ForeignKey("documents.id", ondelete="CASCADE"), nullable=False
+    )
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    payload_json: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+
+
+class Note(Base):
+    __tablename__ = "notes"
+    __table_args__ = (Index("ix_notes_document_created", "document_id", "created_at"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    document_id: Mapped[str] = mapped_column(
+        ForeignKey("documents.id", ondelete="CASCADE"), nullable=False
+    )
+    pdf_page_number: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    #: The PDF sentence the note was created from, used to re-locate and
+    #: highlight the passage when the note is opened again.
+    quote: Mapped[str | None] = mapped_column(Text, nullable=True)
+    color: Mapped[str] = mapped_column(
+        String(16), nullable=False, default=NOTE_DEFAULT_COLOR, server_default=NOTE_DEFAULT_COLOR
+    )
+    pinned: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False
     )

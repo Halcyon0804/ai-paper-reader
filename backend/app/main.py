@@ -4,6 +4,7 @@ from collections.abc import AsyncIterator
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.api.router import api_router
 from app.config import settings
@@ -35,6 +36,21 @@ app.add_middleware(
 
 app.include_router(api_router, prefix=settings.api_prefix)
 
+# When the built web app is shipped next to the backend, serve it from the same
+# origin so the distributed app needs only one port and no CORS configuration.
+_web_dir = settings.frontend_dist_path
+if _web_dir.is_dir():
+    app.mount("/", StaticFiles(directory=str(_web_dir), html=True), name="frontend")
+else:
+
+    @app.get("/", tags=["system"])
+    async def root() -> dict[str, str]:
+        return {
+            "name": settings.app_name,
+            "status": "ready",
+            "docs": "/docs",
+        }
+
 
 @app.exception_handler(ApplicationError)
 async def application_error_handler(
@@ -54,12 +70,3 @@ async def provider_error_handler(
         status_code=exc.status_code,
         content={"error": {"code": exc.code, "message": str(exc)}},
     )
-
-
-@app.get("/", tags=["system"])
-async def root() -> dict[str, str]:
-    return {
-        "name": settings.app_name,
-        "status": "ready",
-        "docs": "/docs",
-    }

@@ -1,0 +1,145 @@
+/* Standalone full-translation window. Shares the reader's palette and the
+   --result-* typography scale, but is laid out as a single reading column. */
+
+.translation-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #f4f5f6;
+  color: var(--ink);
+}
+
+.translation-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 24px 12px;
+  border-bottom: 1px solid var(--border);
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+
+.translation-heading { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.translation-kicker { color: #89939e; font-size: 10px; font-weight: 900; letter-spacing: .12em; }
+.translation-heading h1 {
+  margin: 0;
+  max-width: 62vw;
+  overflow: hidden;
+  color: #2c3a49;
+  font-size: 16px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.translation-heading small { color: var(--muted); font-size: 11px; }
+
+.translation-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.translation-actions button {
+  min-height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: #45525f;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.translation-actions button:hover:not(:disabled) { background: var(--accent-soft); }
+.translation-actions button:disabled { opacity: .5; cursor: default; }
+.translation-actions button.is-primary { border-color: #2e4052; color: #fff; background: #2e4052; }
+.translation-actions button.is-primary:hover { background: #263646; }
+.translation-actions button.is-stop { border-color: #b3705f; color: #8c4a38; background: #fdf3f0; }
+
+.translation-progress { height: 3px; background: #e6eaee; }
+.translation-progress i { display: block; height: 100%; background: #3b865d; transition: width .3s ease; }
+
+.translation-message {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 12px 24px 0;
+  padding: 9px 12px;
+  border: 1px solid #edc9b5;
+  border-radius: 7px;
+  color: #8c4a38;
+  background: #fdf3f0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.translation-message button { border: 0; color: inherit; background: transparent; font-size: 15px; cursor: pointer; }
+
+.translation-body {
+  flex: 1;
+  width: min(920px, 100%);
+  margin: 0 auto;
+  padding: 20px 24px 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.translation-page {
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+
+.translation-page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+  color: #7a858f;
+  font-size: 11px;
+  font-weight: 800;
+}
+.translation-page-state { color: #a2abb4; font-weight: 700; }
+.translation-page-state.is-done { color: var(--green); }
+.translation-page-state.is-live { color: #b07a2a; }
+
+.translation-text {
+  margin: 0;
+  color: #26313d;
+  font-size: var(--result-fs, 18px);
+  line-height: var(--result-lh, 1.85);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.translation-placeholder {
+  margin: 0;
+  color: #a2abb4;
+  font-size: var(--result-fs-small, 15px);
+}
+.translation-caret { margin-left: 2px; color: #3b865d; animation: translation-blink 1s steps(2, start) infinite; }
+@keyframes translation-blink { to { visibility: hidden; } }
+
+.translation-source { margin-top: 12px; border-top: 1px dashed #e2e7ec; padding-top: 10px; }
+.translation-source summary { color: #6f7883; font-size: 11px; font-weight: 700; cursor: pointer; }
+.translation-source p {
+  margin: 8px 0 0;
+  color: #5b6570;
+  font-size: var(--result-fs-small, 15px);
+  line-height: 1.8;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.translation-empty,
+.translation-missing {
+  margin: 40px auto;
+  max-width: 560px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.8;
+  text-align: center;
+}

@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class DocumentResponse(BaseModel):
@@ -25,6 +25,10 @@ class DocumentUploadResponse(BaseModel):
 class DocumentListResponse(BaseModel):
     items: list[DocumentResponse]
     total: int
+
+
+class DocumentRenameInput(BaseModel):
+    title: str = Field(min_length=1, max_length=500)
 
 
 class PageResponse(BaseModel):

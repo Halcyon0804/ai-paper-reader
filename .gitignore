@@ -6,6 +6,7 @@
 __pycache__/
 *.py[cod]
 .pytest_cache/
+.pytest-tmp*/
 pytest-cache-files-*/
 .ruff_cache/
 
@@ -18,13 +19,24 @@ frontend/dist/
 .pip-cache/
 backend/.test-tmp*/
 
+# Packaged distribution output
+dist/
+
 # Runtime data (keep directory placeholders only)
 data/papers/*
 !data/papers/.gitkeep
+data/paper_inbox/*
+!data/paper_inbox/.gitkeep
 data/vector_db/*
 !data/vector_db/.gitkeep
 data/database/*
 !data/database/.gitkeep
+
+# Assistant workspace (local memory, session notes, scratch files)
+.workbuddy/
+
+# Throwaway verification scripts kept beside the frontend sources
+frontend/_check_*.ts
 
 # Editors and operating systems
 .vscode/

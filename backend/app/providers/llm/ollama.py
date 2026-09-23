@@ -29,6 +29,8 @@ class OllamaProvider(HTTPProviderMixin, LLMProvider):
             "messages": [message.as_dict() for message in messages],
             "stream": False,
         }
+        if self.config.think is not None:
+            payload["think"] = self.config.think
         try:
             async with self._client() as client:
                 response = await client.post(self._url("/api/chat"), json=payload)
@@ -53,6 +55,8 @@ class OllamaProvider(HTTPProviderMixin, LLMProvider):
             "messages": [message.as_dict() for message in messages],
             "stream": True,
         }
+        if self.config.think is not None:
+            payload["think"] = self.config.think
         try:
             async with self._client() as client:
                 async with client.stream(

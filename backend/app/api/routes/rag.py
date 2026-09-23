@@ -1,6 +1,6 @@
 from functools import lru_cache
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.api.routes.retrieval import (
@@ -13,12 +13,14 @@ from app.providers.embedding.base import EmbeddingProvider
 from app.providers.factory import get_llm_provider
 from app.providers.llm.base import LLMProvider
 from app.repositories import documents as document_repository
+from app.repositories import history as history_repository
 from app.schemas.rag import (
     RAGAnswerRequest,
     RAGAnswerResponse,
     RAGCitationResponse,
 )
-from app.services.rag import RAGService
+from app.services.keyword_retrieval import KeywordRetrievalService
+from app.services.rag import RAGPriorTurn, RAGService
 
 
 router = APIRouter(prefix="/documents", tags=["rag"])
@@ -33,6 +35,8 @@ def get_rag_service() -> RAGService:
     return RAGService(
         get_retrieval_service(),
         max_context_chars=settings.rag_max_context_chars,
+        # Lets a reader without a local embedding model still ask questions.
+        fallback_service=KeywordRetrievalService(),
     )
 
 
@@ -46,6 +50,21 @@ async def ask_document(
     service: RAGService = Depends(get_rag_service),
 ) -> RAGAnswerResponse:
     document_repository.get_document(session, document_id)
+    prior_entries = history_repository.get_rag_context_entries(
+        session, document_id=document_id, ids=request.context_history_ids
+    )
+    if prior_entries is None:
+        raise HTTPException(status_code=422, detail="A prior answer is missing or belongs to another paper.")
+    prior_turns = [
+        RAGPriorTurn(
+            query=response.query,
+            answer=response.answer,
+        )
+        for response in (
+            RAGAnswerResponse.model_validate_json(entry.payload_json)
+            for entry in prior_entries
+        )
+    ]
     result = await service.answer(
         session,
         document_id=document_id,
@@ -54,8 +73,9 @@ async def ask_document(
         min_score=request.min_score,
         embedding_provider=embedding_provider,
         llm_provider=llm_provider,
+        prior_turns=prior_turns,
     )
-    return RAGAnswerResponse(
+    response = RAGAnswerResponse(
         document_id=document_id,
         query=request.query,
         answer=result.answer,
@@ -81,4 +101,10 @@ async def ask_document(
             )
             for item in result.citations
         ],
+        retrieval_mode=result.retrieval_mode,
     )
+    entry = history_repository.save_response(
+        session, document_id=document_id, kind="rag", response=response
+    )
+    response.history_id = entry.id
+    return response

@@ -40,6 +40,9 @@ async def test_model_test_endpoints_and_status_do_not_expose_secrets(
 ) -> None:
     monkeypatch.setattr(models_routes, "get_llm_provider", lambda: FakeLLMProvider())
     monkeypatch.setattr(
+        models_routes, "get_translation_provider", lambda: FakeLLMProvider()
+    )
+    monkeypatch.setattr(
         models_routes, "get_embedding_provider", lambda: FakeEmbeddingProvider()
     )
     async with httpx.AsyncClient(
@@ -57,6 +60,7 @@ async def test_model_test_endpoints_and_status_do_not_expose_secrets(
     assert embedding.json()["dimensions"] == 3
     assert status.status_code == 200
     assert status.json()["llm"]["available"] is True
+    assert status.json()["translation"]["available"] is True
     assert "api_key" not in status.text.lower()
 
 

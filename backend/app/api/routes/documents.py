@@ -1,6 +1,6 @@
 from functools import lru_cache
 
-from fastapi import APIRouter, Depends, File, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile, status
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
@@ -13,6 +13,7 @@ from app.schemas.documents import (
     ChunkResponse,
     DocumentListResponse,
     DocumentResponse,
+    DocumentRenameInput,
     DocumentUploadResponse,
     PageListResponse,
     PageResponse,
@@ -88,6 +89,33 @@ def get_document(
     document_id: str, session: Session = Depends(get_db)
 ) -> DocumentResponse:
     return document_repository.get_document(session, document_id)
+
+
+@router.patch("/{document_id}", response_model=DocumentResponse)
+def rename_document(
+    document_id: str,
+    payload: DocumentRenameInput,
+    session: Session = Depends(get_db),
+) -> DocumentResponse:
+    title = payload.title.strip()
+    if not title:
+        raise HTTPException(status_code=422, detail="Document title must not be blank.")
+    document = document_repository.get_document(session, document_id)
+    document.title = title
+    session.commit()
+    session.refresh(document)
+    return document
+
+
+@router.delete("/{document_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_document(
+    document_id: str,
+    session: Session = Depends(get_db),
+    service: PDFDocumentService = Depends(get_pdf_service),
+) -> Response:
+    document = document_repository.get_document(session, document_id)
+    service.delete_document(document, session)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/{document_id}/file", response_class=FileResponse)

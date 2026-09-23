@@ -1,0 +1,37 @@
+{
+  "name": "Universal AI maximizes Variational Empowerment - local translation benchmark",
+  "source_pdf": "2502.15820v2.pdf",
+  "expected_provider": "ollama",
+  "expected_model": "qwen3.5:4b",
+  "min_chinese_character_ratio": 0.15,
+  "cases": [
+    {
+      "id": "translate-variational-empowerment",
+      "pdf_page_number": 1,
+      "text": "Variational empowerment [3, 4, 5, 6] has recently emerged as a powerful intrinsic motivation to drive exploration.",
+      "preserve_tokens": ["[3, 4, 5, 6]"],
+      "required_terms": [["变分赋能", "变分赋权"], ["内在动机"], ["探索"]]
+    },
+    {
+      "id": "translate-aixi-q-value",
+      "pdf_page_number": 2,
+      "text": "AIXI thus selects the action maximizing this Q-value.",
+      "preserve_tokens": ["AIXI"],
+      "required_terms": [["选择", "选取"], ["最大化"], ["Q值", "Q-value", "Q 值"]]
+    },
+    {
+      "id": "translate-theoretical-limitation",
+      "pdf_page_number": 2,
+      "text": "Though our study is primarily theoretical (no empirical experiments are presented), these results provide a fresh perspective on how intrinsic motivation can fill the gap between purely planning-based universal agents and tractable learning agents.",
+      "preserve_tokens": [],
+      "required_terms": [["理论"], ["没有实证实验", "未进行实证实验", "未展示实证实验", "未呈现任何实证实验", "无实证实验", "没有进行实证实验"], ["内在动机", "内禀动机"], ["可行", "易于处理", "可处理", "tractable"]]
+    },
+    {
+      "id": "translate-self-aixi-regularization",
+      "pdf_page_number": 2,
+      "text": "In this paper, we extend the recently proposed Self-AIXI framework [1] by showing that its existing mixture-policy regularization term can be reinterpreted as a variational empowerment bonus.",
+      "preserve_tokens": ["Self-AIXI", "[1]"],
+      "required_terms": [["混合策略正则化", "混合政策正则化", "混合策略正则项", "混合政策正则项"], ["变分赋能", "变分赋权"], ["奖励", "加成", "bonus"]]
+    }
+  ]
+}

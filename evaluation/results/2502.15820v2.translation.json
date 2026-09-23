@@ -1,0 +1,124 @@
+{
+  "document_id": "e0a9de11-2865-4422-b11d-718f850a910c",
+  "dataset": "Universal AI maximizes Variational Empowerment - local translation benchmark",
+  "expected_provider": "ollama",
+  "expected_model": "qwen3.5:4b",
+  "summary": {
+    "total": 4,
+    "passed": 4,
+    "pass_rate": 1.0,
+    "average_chinese_character_ratio": 0.7137533637533637,
+    "median_first_token_seconds": 0.15781309991143644,
+    "p95_first_token_seconds": 0.26199330016970634,
+    "median_total_seconds": 0.8054645999800414,
+    "p95_total_seconds": 0.8525220998562872,
+    "route_passes": 4,
+    "source_passes": 4
+  },
+  "cases": [
+    {
+      "id": "translate-variational-empowerment",
+      "pdf_page_number": 1,
+      "source_text": "Variational empowerment [3, 4, 5, 6] has recently emerged as a powerful intrinsic motivation to drive exploration.",
+      "result": "变分赋能 [3, 4, 5, 6] 作为驱动探索的强大内在动机，最近才崭露头角。",
+      "llm_provider": "ollama",
+      "llm_model": "qwen3.5:4b",
+      "first_token_seconds": 0.26199330016970634,
+      "total_seconds": 0.7679042001254857,
+      "route_correct": true,
+      "source_correct": true,
+      "quality": {
+        "chinese_character_ratio": 0.6857142857142857,
+        "has_enough_chinese": true,
+        "preserved_token_hits": [
+          true
+        ],
+        "required_term_hits": [
+          true,
+          true,
+          true
+        ],
+        "passed": true
+      },
+      "passed": true
+    },
+    {
+      "id": "translate-aixi-q-value",
+      "pdf_page_number": 2,
+      "source_text": "AIXI thus selects the action maximizing this Q-value.",
+      "result": "因此，AIXI 会选择使该 Q 值最大化的动作。",
+      "llm_provider": "ollama",
+      "llm_model": "qwen3.5:4b",
+      "first_token_seconds": 0.1585964998230338,
+      "total_seconds": 0.43999410001561046,
+      "route_correct": true,
+      "source_correct": true,
+      "quality": {
+        "chinese_character_ratio": 0.6666666666666666,
+        "has_enough_chinese": true,
+        "preserved_token_hits": [
+          true
+        ],
+        "required_term_hits": [
+          true,
+          true,
+          true
+        ],
+        "passed": true
+      },
+      "passed": true
+    },
+    {
+      "id": "translate-theoretical-limitation",
+      "pdf_page_number": 2,
+      "source_text": "Though our study is primarily theoretical (no empirical experiments are presented), these results provide a fresh perspective on how intrinsic motivation can fill the gap between purely planning-based universal agents and tractable learning agents.",
+      "result": "尽管本研究主要为理论性研究（未呈现任何实证实验），但这些结果提供了全新的视角，阐明了内在动机如何填补纯基于规划的通用智能体与可处理学习的智能体之间的差距。",
+      "llm_provider": "ollama",
+      "llm_model": "qwen3.5:4b",
+      "first_token_seconds": 0.15678869979456067,
+      "total_seconds": 0.8525220998562872,
+      "route_correct": true,
+      "source_correct": true,
+      "quality": {
+        "chinese_character_ratio": 0.935064935064935,
+        "has_enough_chinese": true,
+        "preserved_token_hits": [],
+        "required_term_hits": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "passed": true
+      },
+      "passed": true
+    },
+    {
+      "id": "translate-self-aixi-regularization",
+      "pdf_page_number": 2,
+      "source_text": "In this paper, we extend the recently proposed Self-AIXI framework [1] by showing that its existing mixture-policy regularization term can be reinterpreted as a variational empowerment bonus.",
+      "result": "本文通过证明其现有的混合策略正则项可被重新解释为变分赋能奖励（empowerment bonus），从而扩展了近期提出的 Self-AIXI 框架 [1]。",
+      "llm_provider": "ollama",
+      "llm_model": "qwen3.5:4b",
+      "first_token_seconds": 0.15702969999983907,
+      "total_seconds": 0.8430249998345971,
+      "route_correct": true,
+      "source_correct": true,
+      "quality": {
+        "chinese_character_ratio": 0.5675675675675675,
+        "has_enough_chinese": true,
+        "preserved_token_hits": [
+          true,
+          true
+        ],
+        "required_term_hits": [
+          true,
+          true,
+          true
+        ],
+        "passed": true
+      },
+      "passed": true
+    }
+  ]
+}

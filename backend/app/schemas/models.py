@@ -27,9 +27,12 @@ class ModelComponentStatus(BaseModel):
     model: str
     available: bool
     detail: str
+    # What the reader can do to fix an unavailable component, shown verbatim in
+    # the UI. Empty when everything is ready.
+    hint: str = ""
 
 
 class ModelsStatusResponse(BaseModel):
     llm: ModelComponentStatus
+    translation: ModelComponentStatus
     embedding: ModelComponentStatus
-
